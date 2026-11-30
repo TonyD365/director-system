@@ -1,0 +1,52 @@
+{
+ "variants": {
+  "facing=north,tally=off": {
+   "model": "directorsystem:block/camera_off",
+   "y": 0
+  },
+  "facing=north,tally=pvw": {
+   "model": "directorsystem:block/camera_pvw",
+   "y": 0
+  },
+  "facing=north,tally=pgm": {
+   "model": "directorsystem:block/camera_pgm",
+   "y": 0
+  },
+  "facing=east,tally=off": {
+   "model": "directorsystem:block/camera_off",
+   "y": 90
+  },
+  "facing=east,tally=pvw": {
+   "model": "directorsystem:block/camera_pvw",
+   "y": 90
+  },
+  "facing=east,tally=pgm": {
+   "model": "directorsystem:block/camera_pgm",
+   "y": 90
+  },
+  "facing=south,tally=off": {
+   "model": "directorsystem:block/camera_off",
+   "y": 180
+  },
+  "facing=south,tally=pvw": {
+   "model": "directorsystem:block/camera_pvw",
+   "y": 180
+  },
+  "facing=south,tally=pgm": {
+   "model": "directorsystem:block/camera_pgm",
+   "y": 180
+  },
+  "facing=west,tally=off": {
+   "model": "directorsystem:block/camera_off",
+   "y": 270
+  },
+  "facing=west,tally=pvw": {
+   "model": "directorsystem:block/camera_pvw",
+   "y": 270
+  },
+  "facing=west,tally=pgm": {
+   "model": "directorsystem:block/camera_pgm",
+   "y": 270
+  }
+ }
+}
