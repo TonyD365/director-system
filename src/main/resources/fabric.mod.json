@@ -5,7 +5,7 @@
   "name": "Minecraft Live Director System",
   "description": "A live-broadcast director system: wireless cameras whose transmitters carry a tally light (orange on program, green on preview), and a director desk that switches them.",
   "authors": ["TonyD365"],
-  "contact": { "sources": "https://github.com/TonyD365/director-system", "issues": "https://github.com/TonyD365/director-system/issues" },
+  "contact": { "sources": "https://github.com/TonyD365/minecraft-live-director-system", "issues": "https://github.com/TonyD365/minecraft-live-director-system/issues" },
   "license": "MIT",
   "icon": "assets/directorsystem/icon.png",
   "environment": "*",

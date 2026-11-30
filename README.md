@@ -3,16 +3,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TonyD365/director-system/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/director-system?color=e8892b"></a>
-  <a href="https://github.com/TonyD365/director-system/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/director-system/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/TonyD365/minecraft-live-director-system/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/minecraft-live-director-system?color=e8892b"></a>
+  <a href="https://github.com/TonyD365/minecraft-live-director-system/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/minecraft-live-director-system/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
   <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-DBD0B4">
   <img alt="Client and server" src="https://img.shields.io/badge/side-client%20%2B%20server-22d3ee">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/director-system?color=22d3ee"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/minecraft-live-director-system?color=22d3ee"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/TonyD365/director-system/releases/latest"><b>⬇️ Download</b></a> ·
+  <a href="https://github.com/TonyD365/minecraft-live-director-system/releases/latest"><b>⬇️ Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#how-to-use-it">How to use it</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -44,7 +44,7 @@ There is no cable between a camera and the desk: they are paired over the air wi
 - **Pairing Remote:** tune it on the desk, then use it on cameras (adds the next free input; again to release) or on an Audience Screen (links the whole wall). A camera out of range (64 blocks) or in an unloaded chunk shows no signal and its tally is dark.
 - **Multiplayer:** the desk is controlled on the server, so every player sees the same tally lights.
 
-![Four of the sixteen cameras: preview (green), program (orange), off](docs/images/tally.png)
+![Studio cameras: tally lamps show preview (green) and program (orange), the lens stays dark](docs/images/tally.png)
 
 ![The audience screen shows the program, with a lower third, logo and ticker](docs/images/audience-screen.png)
 
@@ -53,7 +53,7 @@ There is no cable between a camera and the desk: they are paired over the air wi
 ## Install
 
 1. Minecraft **1.20.1** with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
-2. Put `directorsystem-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/director-system/releases/latest) into `mods`. On a server, put it on the server too (the pictures and the HTTP output are drawn by clients, see below).
+2. Put `directorsystem-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/minecraft-live-director-system/releases/latest) into `mods`. On a server, put it on the server too (the pictures and the HTTP output are drawn by clients, see below).
 
 ## How to use it
 

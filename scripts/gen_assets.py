@@ -25,6 +25,12 @@ for name, c in (("off", OFF), ("pvw", GREEN), ("pgm", ORANGE)):
     if name != "off": d.rectangle([3, 3, 12, 12], fill=tuple(min(255, v + 40) for v in c))
     im.save(p(f"textures/block/lamp_{name}.png"))
 
+im = Image.new("RGB", (16, 16), (72, 75, 84)); d = ImageDraw.Draw(im)
+for i in range(0, 16, 4): d.line([(i, 0), (i, 15)], fill=(62, 65, 73))
+im.save(p("textures/block/steel.png"))
+im = Image.new("RGB", (16, 16), (8, 11, 20)); d = ImageDraw.Draw(im); d.rectangle([3, 3, 12, 12], outline=(18, 26, 48)); d.rectangle([4, 4, 6, 5], fill=(60, 80, 120)); im.save(p("textures/block/lens.png"))
+im = Image.new("RGB", (16, 16), (16, 34, 62)); d = ImageDraw.Draw(im); d.rectangle([1, 1, 14, 14], outline=(30, 60, 100)); im.save(p("textures/block/viewfinder.png"))
+
 # ---- desk top panel (384x256 px = 3 x 2 blocks, 128 px per block) and its control layout ----
 CONTROLS = []
 def ctl(id, kind, x, y, w, h, hint): CONTROLS.append({"id": id, "kind": kind, "x": x, "y": y, "w": w, "h": h, "hint": hint})
@@ -87,17 +93,35 @@ def el(f, t, tex, uv=None, faces=None):
     for k in (faces or ["north", "east", "south", "west", "up", "down"]):
         e["faces"][k] = {"texture": tex, "uv": uv or [0, 0, 16, 16]}
     return e
+def box(f, t, tex, rot=None, faces=None):
+    e = el(f, t, tex, faces=faces)
+    if rot: e["rotation"] = {"origin": rot[0], "axis": rot[1], "angle": rot[2]}
+    return e
 def cam_model(tally):
-    els = [el([7, 0, 7], [9, 10, 9], "#c"),                                  # tripod column
-           el([3, 0, 7], [13, 1, 9], "#c"), el([7, 0, 3], [9, 1, 13], "#c"),  # feet
-           el([4, 9, 4], [12, 15, 13], "#c"),                                 # body
-           el([6, 10, 0], [10, 14, 4], "#c"),                                 # lens
-           el([5, 15, 8], [11, 16, 12], "#c"),                                # transmitter
-           el([5, 16, 11], [6, 22, 12], "#c"), el([10, 16, 11], [11, 22, 12], "#c"),  # antennas
-           el([6, 15, 4], [10, 16, 6], "#lamp"),                              # tally lamp, front top
-           el([6, 11, 13], [10, 14, 13.4], "#lamp"),                          # tally lamp, back
-           el([9.5, 16, 8], [10.5, 17, 9], "#lamp")]                          # transmitter lamp
-    return {"parent": "minecraft:block/block", "textures": {"c": "directorsystem:block/camera", "lamp": f"directorsystem:block/lamp_{tally}", "particle": "directorsystem:block/camera"}, "elements": els}
+    els = [
+        # tripod: four splayed legs, a spreader ring, a pan-tilt head
+        box([7.25, 0, 7.25], [8.75, 10, 8.75], "#s", [[8, 10, 8], "x", 22.5]), box([7.25, 0, 7.25], [8.75, 10, 8.75], "#s", [[8, 10, 8], "x", -22.5]),
+        box([7.25, 0, 7.25], [8.75, 10, 8.75], "#s", [[8, 10, 8], "z", 22.5]), box([7.25, 0, 7.25], [8.75, 10, 8.75], "#s", [[8, 10, 8], "z", -22.5]),
+        box([5, 3, 5], [11, 3.8, 11], "#s"), box([6, 10, 6], [10, 12, 10], "#c"), box([7.5, 9, 7.5], [8.5, 10, 8.5], "#s"),
+        # pan handle
+        box([7.6, 10.6, 10], [8.4, 11.4, 16], "#s", [[8, 11, 10], "x", -22.5]),
+        # body, rear pack and the transmitter
+        box([5, 12, 3], [11, 17, 12], "#c"), box([5.5, 12.5, 12], [10.5, 16.5, 14.5], "#c"),
+        box([6, 16.5, 13], [6.8, 22, 13.8], "#c"), box([9.2, 16.5, 13], [10, 22, 13.8], "#c"),
+        # lens barrel, zoom ring, hood and dark glass
+        box([6, 13, 0], [10, 17, 3], "#c"), box([6.4, 13.4, -3], [9.6, 16.6, 0], "#s"),
+        box([5.5, 17, -6], [10.5, 17.6, -3], "#c"), box([5.5, 12.4, -6], [10.5, 13, -3], "#c"),
+        box([5.5, 13, -6], [6.1, 17, -3], "#c"), box([9.9, 13, -6], [10.5, 17, -3], "#c"),
+        box([6.4, 13.4, -2.9], [9.6, 16.6, -2.8], "#g", faces=["north"]),
+        # carry handle
+        box([6, 17, 5], [7, 18, 6.5], "#s"), box([9, 17, 5], [10, 18, 6.5], "#s"), box([6, 18, 5], [10, 19, 6.5], "#s"),
+        # viewfinder on the left with its stalk and screen
+        box([10.5, 15.5, 6], [12, 16.5, 7.5], "#s"), box([11, 16.5, 3.5], [15, 20.5, 9.5], "#c"), box([11.3, 16.8, 9.5], [14.7, 20.2, 9.6], "#v", faces=["south"]),
+        # tally lamps: front top, viewfinder, back of the pack: the only parts that change colour
+        box([7.2, 17, 3.2], [8.8, 17.8, 4.4], "#lamp"), box([11.8, 20.5, 5], [14.2, 21.1, 7.5], "#lamp"), box([7, 14.5, 14.5], [9, 15.8, 14.6], "#lamp", faces=["south"]),
+    ]
+    return {"parent": "minecraft:block/block", "textures": {"c": "directorsystem:block/camera", "s": "directorsystem:block/steel", "g": "directorsystem:block/lens", "v": "directorsystem:block/viewfinder",
+            "lamp": f"directorsystem:block/lamp_{tally}", "particle": "directorsystem:block/camera"}, "elements": els}
 for t in ("off", "pvw", "pgm"):
     json.dump(cam_model(t), open(p(f"models/block/camera_{t}.json"), "w"), indent=1)
 state = {"variants": {}}

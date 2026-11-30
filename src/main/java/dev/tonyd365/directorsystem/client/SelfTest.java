@@ -229,7 +229,7 @@ final class SelfTest {
                 expect(level, "PGM 8 and PVW 7 for the pictures", 6, 7);
             });
             case 200 -> {
-                server.execute(() -> look(level, 0.5, y + 1.9, -1.8, 0.5, y + 1.3, -6.0));
+                server.execute(() -> look(level, 0.5, y + 1.7, -3.0, 0.0, y + 1.3, -6.0));
                 new Thread(() -> {
                     fetch("program", "/program.jpg");
                     fetch("camera7", "/camera/7.jpg");

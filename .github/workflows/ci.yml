@@ -46,3 +46,22 @@ jobs:
         with:
           name: directorsystem-jars
           path: versions/*/build/libs/*.jar
+
+  bots:
+    name: Bot function tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions/repo-bot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
+      - run: deno fmt --check
+      - run: deno check index.ts actions.ts route.ts config.ts assistant_test.ts bots_test.ts logic_test.ts
+      - run: deno test --allow-env --no-prompt .
+      - run: deno audit

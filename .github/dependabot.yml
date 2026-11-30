@@ -18,7 +18,7 @@ updates:
     cooldown:
       default-days: 7
     labels: [dependencies]
-    # Minecraft, and Fabric versions are pinned to 1.20.1 on purpose. Loom and
+    # Minecraft and Fabric versions are pinned to 1.20.1 on purpose. Loom and
     # Gradle move together (Gradle 9 needs a newer Loom), so both are updated by hand.
     ignore:
       - dependency-name: "fabric-loom"

@@ -205,7 +205,7 @@ public final class Feeds {
         if (marker == null || marker.level() != level) {
             marker = EntityType.MARKER.create(level);
         }
-        double x = p.getX() + 0.5 + dir.getStepX() * 0.45, y = p.getY() + 0.8, z = p.getZ() + 0.5 + dir.getStepZ() * 0.45;
+        double x = p.getX() + 0.5 + dir.getStepX() * 0.95, y = p.getY() + 0.94, z = p.getZ() + 0.5 + dir.getStepZ() * 0.95;
         float yaw = dir.toYRot() + d.pan[f.slot], pitch = -d.tilt[f.slot];
         marker.setPos(x, y, z);
         marker.xo = marker.xOld = x;
