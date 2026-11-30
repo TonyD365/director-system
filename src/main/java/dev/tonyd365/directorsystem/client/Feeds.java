@@ -1,0 +1,366 @@
+package dev.tonyd365.directorsystem.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.tonyd365.directorsystem.CameraBlock;
+import dev.tonyd365.directorsystem.DeskBlockEntity;
+import dev.tonyd365.directorsystem.DirectorSystem;
+import dev.tonyd365.directorsystem.Gfx;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL30;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The pictures. Everything here happens on the CLIENT, because only a client has a GPU and the world rendered:
+ * a camera's picture is the world drawn from the camera's lens (position, pan, tilt, zoom) into a texture, and the
+ * program picture is a camera picture (or a mix of two) with the on-air graphics drawn over it. A feed is only
+ * drawn while something wants it: an audience screen or desk monitor in view, or an HTTP request for it.
+ */
+public final class Feeds {
+    public static final int W = 640, H = 360;
+    private static final int MAX_PER_TICK = 2, KEEP_TICKS = 10;
+
+    /** One picture: a camera (slot >= 0) or the program of a desk (slot == -1). */
+    public static final class Feed {
+        final BlockPos desk;
+        final int slot;
+        final TextureTarget rt = new TextureTarget(W, H, false, Minecraft.ON_OSX);
+        public final ResourceLocation tex;
+        long wanted = -100, rendered;
+        boolean valid;
+
+        Feed(BlockPos desk, int slot, int n) {
+            this.desk = desk;
+            this.slot = slot;
+            tex = DirectorSystem.id("feed/" + n);
+            Minecraft.getInstance().getTextureManager().register(tex, new RtTex(rt.getColorTextureId()));
+        }
+    }
+
+    private static final class RtTex extends AbstractTexture {
+        RtTex(int id) {
+            this.id = id;
+        }
+
+        @Override
+        public void load(ResourceManager manager) {
+        }
+
+        @Override
+        public void releaseId() {
+        }
+    }
+
+    /** An HTTP client asking for a picture: its newest JPEG. */
+    public static final class Req {
+        public final boolean program;
+        public final int slot;
+        volatile long wantedAt;
+        public volatile byte[] jpeg;
+        public volatile int seq;
+        long encodedFrame = -1;
+
+        Req(boolean program, int slot) {
+            this.program = program;
+            this.slot = slot;
+        }
+
+        public void touch() {
+            wantedAt = System.currentTimeMillis();
+        }
+    }
+
+    private static final Map<String, Feed> feeds = new HashMap<>();
+    private static final Map<String, Req> reqs = new ConcurrentHashMap<>();
+    private static long now;
+    private static Entity marker;
+    /** The desk the HTTP output and nothing else uses: the nearest one to the player. */
+    public static volatile BlockPos broadcastDesk;
+    /** Self-test only: do not draw this tick, so the screen still holds the last real frame for a screenshot. */
+    public static boolean skip;
+    public static final List<DeskBlockEntity> desks = new ArrayList<>();
+
+    private Feeds() {
+    }
+
+    // ---- asking for pictures ----
+
+    private static Feed feed(BlockPos desk, int slot) {
+        return feeds.computeIfAbsent(desk.asLong() + ":" + slot, k -> new Feed(desk, slot, feeds.size()));
+    }
+
+    /** Asks for the camera picture; the texture is valid once drawn. */
+    public static Feed camera(BlockPos desk, int slot) {
+        Feed f = feed(desk, slot);
+        f.wanted = now;
+        return f;
+    }
+
+    public static Feed program(BlockPos desk) {
+        Feed f = feed(desk, -1);
+        f.wanted = now;
+        return f;
+    }
+
+    public static Req request(boolean program, int slot) {
+        Req r = reqs.computeIfAbsent(program ? "p" : "c" + slot, k -> new Req(program, slot));
+        r.touch();
+        return r;
+    }
+
+    // ---- once per client tick ----
+
+    public static void tick(Minecraft mc) {
+        now++;
+        if (mc.level == null || mc.player == null || skip) {
+            return;
+        }
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        for (DeskBlockEntity d : desks) {
+            double dist = d.getBlockPos().distSqr(mc.player.blockPosition());
+            if (dist < bd) {
+                bd = dist;
+                best = d.getBlockPos();
+            }
+        }
+        broadcastDesk = best;
+        if (best != null) {
+            for (Req r : reqs.values()) {
+                if (System.currentTimeMillis() - r.wantedAt < 3000) {
+                    if (r.program) {
+                        program(best);
+                    } else {
+                        camera(best, r.slot);
+                    }
+                }
+            }
+        }
+        // cameras first (a program needs the pictures it is made of)
+        List<Feed> list = new ArrayList<>(feeds.values());
+        for (Feed f : list) {
+            if (f.slot == -1 && now - f.wanted < KEEP_TICKS && mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d) {
+                if (d.pgm >= 0) {
+                    camera(f.desk, d.pgm);
+                }
+                if (d.pvw >= 0 && d.blend() > 0) {
+                    camera(f.desk, d.pvw);
+                }
+            }
+        }
+        list.stream().filter(f -> f.slot >= 0 && now - f.wanted < KEEP_TICKS).sorted((a, b) -> Long.compare(a.rendered, b.rendered)).limit(MAX_PER_TICK)
+                .forEach(f -> renderCamera(mc, f));
+        for (Feed f : list) {
+            if (f.slot == -1 && now - f.wanted < KEEP_TICKS) {
+                compose(mc, f);
+            }
+        }
+        for (Req r : reqs.values()) {
+            if (System.currentTimeMillis() - r.wantedAt < 3000 && best != null) {
+                Feed f = feeds.get(best.asLong() + ":" + (r.program ? -1 : r.slot));
+                if (f != null && f.valid && f.rendered != r.encodedFrame) {
+                    r.encodedFrame = f.rendered;
+                    r.jpeg = encode(f.rt);
+                    r.seq++;
+                }
+            }
+        }
+    }
+
+    // ---- drawing a camera ----
+
+    private static void renderCamera(Minecraft mc, Feed f) {
+        var level = mc.level;
+        if (!(level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
+            return;
+        }
+        BlockPos p = d.camPos(f.slot);
+        if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
+            f.valid = false;
+            return;
+        }
+        Direction dir = level.getBlockState(p).getValue(CameraBlock.FACING);
+        if (marker == null || marker.level() != level) {
+            marker = EntityType.MARKER.create(level);
+        }
+        double x = p.getX() + 0.5 + dir.getStepX() * 0.45, y = p.getY() + 0.8, z = p.getZ() + 0.5 + dir.getStepZ() * 0.45;
+        float yaw = dir.toYRot() + d.pan[f.slot], pitch = -d.tilt[f.slot];
+        marker.setPos(x, y, z);
+        marker.xo = marker.xOld = x;
+        marker.yo = marker.yOld = y;
+        marker.zo = marker.zOld = z;
+        marker.setYRot(yaw);
+        marker.setXRot(pitch);
+        marker.yRotO = yaw;
+        marker.xRotO = pitch;
+        Entity prev = mc.getCameraEntity();
+        int fov = mc.options.fov().get();
+        boolean hand = true;
+        boolean hideGui = mc.options.hideGui;
+        try {
+            mc.setCameraEntity(marker);
+            mc.gameRenderer.setRenderHand(false);
+            mc.options.fov().set(Math.round(70F - 58F * d.zoom[f.slot]));
+            mc.gameRenderer.renderLevel(1.0F, Util.getNanos(), new PoseStack());
+            RenderTarget main = mc.getMainRenderTarget();
+            int sw = Math.min(main.width, main.height * 16 / 9), sh = sw * 9 / 16, sx = (main.width - sw) / 2, sy = (main.height - sh) / 2;
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, f.rt.frameBufferId);
+            GL30.glBlitFramebuffer(sx, sy, sx + sw, sy + sh, 0, 0, W, H, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
+            f.valid = true;
+            f.rendered = now;
+        } finally {
+            mc.options.fov().set(fov);
+            mc.gameRenderer.setRenderHand(hand);
+            mc.options.hideGui = hideGui;
+            mc.setCameraEntity(prev);
+            mc.getMainRenderTarget().bindWrite(true);
+        }
+    }
+
+    // ---- the program picture: camera (or a mix of two) with the graphics over it ----
+
+    private static void compose(Minecraft mc, Feed f) {
+        if (!(mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
+            return;
+        }
+        Feed a = d.pgm >= 0 ? feeds.get(f.desk.asLong() + ":" + d.pgm) : null;
+        Feed b = d.pvw >= 0 && d.blend() > 0 ? feeds.get(f.desk.asLong() + ":" + d.pvw) : null;
+        f.rt.bindWrite(true);
+        RenderSystem.clearColor(0, 0, 0, 1);
+        RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        Matrix4f proj = new Matrix4f().setOrtho(0, W, H, 0, 1000, 21000);
+        Matrix4f savedProj = RenderSystem.getProjectionMatrix();
+        var savedSort = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(proj, com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
+        mv.translate(0, 0, -11000);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        boolean any = false;
+        if (a != null && a.valid) {
+            g.blit(a.tex, 0, 0, W, H, 0, H, W, -H, W, H);
+            any = true;
+        }
+        if (b != null && b.valid) {
+            RenderSystem.setShaderColor(1, 1, 1, a != null && a.valid ? d.blend() : d.blend());
+            g.blit(b.tex, 0, 0, W, H, 0, H, W, -H, W, H);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            any = true;
+        }
+        g.flush();
+        drawGraphics(g, mc, d);
+        g.flush();
+        f.valid = true;
+        f.rendered = now;
+        mv.popPose();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(savedProj, savedSort);
+        RenderSystem.enableDepthTest();
+        mc.getMainRenderTarget().bindWrite(true);
+    }
+
+    private static void drawGraphics(GuiGraphics g, Minecraft mc, DeskBlockEntity d) {
+        var font = mc.font;
+        if (d.gfxOn[Gfx.TITLE]) {
+            g.fill(0, H / 2 - 40, W, H / 2 + 40, 0xB0000000);
+            g.fill(0, H / 2 - 40, W, H / 2 - 36, Gfx.PALETTE[d.gfxColor[Gfx.TITLE]]);
+            g.pose().pushPose();
+            g.pose().translate(W / 2F, H / 2F - 10, 0);
+            g.pose().scale(3, 3, 1);
+            g.drawCenteredString(font, d.text[3], 0, 0, 0xFFFFFFFF);
+            g.pose().popPose();
+        }
+        if (d.gfxOn[Gfx.LOWER]) {
+            int c = Gfx.PALETTE[d.gfxColor[Gfx.LOWER]];
+            g.fill(24, H - 96, 24 + 8, H - 48, c);
+            g.fill(32, H - 96, 360, H - 70, 0xE0101216);
+            g.fill(32, H - 70, 330, H - 48, 0xE0F0F0F0);
+            g.pose().pushPose();
+            g.pose().translate(40, H - 92, 0);
+            g.pose().scale(2, 2, 1);
+            g.drawString(font, d.text[0], 0, 0, 0xFFFFFFFF, false);
+            g.pose().popPose();
+            g.pose().pushPose();
+            g.pose().translate(40, H - 64, 0);
+            g.pose().scale(1.5F, 1.5F, 1);
+            g.drawString(font, d.text[1], 0, 0, 0xFF101216, false);
+            g.pose().popPose();
+        }
+        if (d.gfxOn[Gfx.LOGO]) {
+            int c = Gfx.PALETTE[d.gfxColor[Gfx.LOGO]];
+            int w = font.width(d.text[2]) * 2 + 16;
+            g.fill(W - 16 - w, 16, W - 16, 52, c);
+            g.pose().pushPose();
+            g.pose().translate(W - 16 - w + 8, 25, 0);
+            g.pose().scale(2, 2, 1);
+            g.drawString(font, d.text[2], 0, 0, 0xFFFFFFFF, false);
+            g.pose().popPose();
+        }
+        if (d.gfxOn[Gfx.TICKER]) {
+            int c = Gfx.PALETTE[d.gfxColor[Gfx.TICKER]];
+            g.fill(0, H - 30, W, H, 0xE0101216);
+            g.fill(0, H - 30, 70, H, c);
+            g.drawString(font, "NEWS", 12, H - 20, 0xFFFFFFFF, false);
+            int tw = font.width(d.text[4]) * 2;
+            int x = 80 + (int) (W - ((now * 3) % (W + tw)));
+            g.pose().pushPose();
+            g.pose().translate(Math.max(x, 80), H - 25, 0);
+            g.pose().scale(2, 2, 1);
+            g.drawString(font, d.text[4], 0, 0, 0xFFFFFFFF, false);
+            g.pose().popPose();
+            g.fill(0, H - 30, 70, H, c);
+            g.drawString(font, "NEWS", 12, H - 20, 0xFFFFFFFF, false);
+        }
+    }
+
+    // ---- JPEG ----
+
+    private static byte[] encode(RenderTarget rt) {
+        try (NativeImage img = new NativeImage(W, H, false)) {
+            RenderSystem.bindTexture(rt.getColorTextureId());
+            img.downloadTexture(0, false);
+            img.flipY();
+            BufferedImage bi = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < W; x++) {
+                    int abgr = img.getPixelRGBA(x, y);
+                    bi.setRGB(x, y, ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF));
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream(40000);
+            ImageIO.write(bi, "jpg", out);
+            return out.toByteArray();
+        } catch (Exception e) {
+            DirectorSystem.LOGGER.warn("JPEG encode failed: {}", e.toString());
+            return null;
+        }
+    }
+}

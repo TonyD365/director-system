@@ -25,30 +25,56 @@ for name, c in (("off", OFF), ("pvw", GREEN), ("pgm", ORANGE)):
     if name != "off": d.rectangle([3, 3, 12, 12], fill=tuple(min(255, v + 40) for v in c))
     im.save(p(f"textures/block/lamp_{name}.png"))
 
-# ---- desk top panel (128x128, 8 px per block pixel) ----
-im = Image.new("RGB", (128, 128), (34, 36, 42)); d = ImageDraw.Draw(im); f = font(7)
-d.rectangle([0, 0, 127, 127], outline=(18, 19, 22), width=2)
-def btn(x, y, w, h, c=BTN, ol=None):
-    d.rectangle([x, y, x + w - 1, y + h - 1], fill=c, outline=ol)
-for i in range(9):  # PGM and PVW rows (9th is BLK)
-    btn(6 + 13 * i, 24, 11, 14, (70, 52, 36), (140, 82, 30)); btn(6 + 13 * i, 42, 11, 14, (40, 66, 50), (40, 130, 78))
-    d.text((8 + 13 * i, 27), str(i + 1) if i < 8 else "B", fill=(235, 235, 240), font=f)
-    d.text((8 + 13 * i, 45), str(i + 1) if i < 8 else "B", fill=(235, 235, 240), font=f)
-btn(6, 66, 34, 22); btn(44, 66, 34, 22); btn(82, 66, 40, 22, (96, 36, 36))
-d.text((14, 72), "CUT", fill=(235, 235, 240), font=f); d.text((50, 72), "AUTO", fill=(235, 235, 240), font=f); d.text((92, 72), "FTB", fill=(235, 235, 240), font=f)
-d.ellipse([10, 96, 38, 124], fill=(20, 21, 25), outline=(80, 82, 90)); d.ellipse([18, 104, 30, 116], fill=(90, 92, 100))   # joystick
-for i in range(4): d.rectangle([52 + 16 * i, 98, 60 + 16 * i, 122], fill=(20, 21, 25)); d.rectangle([52 + 16 * i, 102 + 5 * i, 60 + 16 * i, 108 + 5 * i], fill=(150, 152, 160))
-d.rectangle([116, 94, 120, 124], fill=(20, 21, 25)); d.rectangle([112, 100, 124, 108], fill=(200, 202, 210))  # T-bar
+# ---- desk top panel (384x256 px = 3 x 2 blocks, 128 px per block) and its control layout ----
+CONTROLS = []
+def ctl(id, kind, x, y, w, h, hint): CONTROLS.append({"id": id, "kind": kind, "x": x, "y": y, "w": w, "h": h, "hint": hint})
+im = Image.new("RGB", (384, 256), (34, 36, 42)); d = ImageDraw.Draw(im); f = font(8); fs = font(7)
+WHITE = (235, 235, 240)
+def btn(x, y, w, h, c=BTN, ol=None): d.rectangle([x, y, x + w - 1, y + h - 1], fill=c, outline=ol)
+def label(x, y, t, c=WHITE, ft=None): d.text((x, y), t, fill=c, font=ft or f)
+def frame(x, y, w, h, title):
+    d.rectangle([x, y, x + w - 1, y + h - 1], outline=(18, 19, 22), width=1); label(x + 4, y + 2, title, (150, 154, 166), fs)
+label(8, 14, "LIVE DIRECTOR", (150, 154, 166), font(11)); label(8, 30, "Right-click a control. Scroll over faders.", (110, 114, 124), fs)
+label(4, 63, "PGM", (255, 138, 31), fs); label(4, 87, "PVW", (46, 232, 106), fs)
+for i in range(17):
+    x = 28 + 20 * i; t = str(i + 1) if i < 16 else "BLK"
+    btn(x, 58, 18, 20, (70, 52, 36), (140, 82, 30)); btn(x, 82, 18, 20, (40, 66, 50), (40, 130, 78))
+    for y in (58, 82): label(x + (2 if i == 16 else (4 if i < 9 else 1)), y + 6, t, WHITE, fs)
+    ctl(f"pgm.{i}", "button", x, 58, 18, 20, "Program: " + ("black" if i == 16 else f"camera {i+1}"))
+    ctl(f"pvw.{i}", "button", x, 82, 18, 20, "Preview: " + ("nothing" if i == 16 else f"camera {i+1}"))
+for i, (id, t, c, hint) in enumerate((("cut", "CUT", BTN, "Cut: swap preview and program"), ("auto", "AUTO", BTN, "Auto: mix preview onto program (1 s)"), ("ftb", "FTB", (96, 36, 36), "Fade to black"))):
+    x = 8 + 56 * i; btn(x, 112, 52, 34, c); label(x + 12, 124, t); ctl(id, "button", x, 112, 52, 34, hint)
+btn(358, 112, 16, 134, (20, 21, 25)); label(342, 104, "T-BAR", (150, 154, 166), fs); ctl("tbar", "fader", 358, 112, 16, 134, "T-bar: mix preview onto program (top = done)")
+frame(4, 154, 184, 96, "ON-AIR GRAPHICS")
+for i, name in enumerate(("LOWER 3RD", "LOGO", "TITLE", "TICKER")):
+    y = 168 + 20 * i; label(8, y + 6, name, WHITE, fs)
+    btn(54, y, 26, 18, (40, 42, 48), (80, 82, 90)); label(59, y + 5, "ON", WHITE, fs); ctl(f"gfx.toggle.{i}", "button", 54, y, 26, 18, name.title() + " on/off")
+    btn(84, y, 14, 18, (60, 60, 66)); ctl(f"gfx.color.{i}", "button", 84, y, 14, 18, name.title() + " colour")
+    if i == 0:
+        btn(102, y, 40, 18, (24, 25, 29), (80, 82, 90)); btn(144, y, 40, 18, (24, 25, 29), (80, 82, 90))
+        ctl("gfx.text.0", "text", 102, y, 40, 18, "Lower third: name (click to type)"); ctl("gfx.text.1", "text", 144, y, 40, 18, "Lower third: second line (click to type)")
+        label(105, y + 5, "NAME", (130, 134, 144), fs); label(147, y + 5, "LINE 2", (130, 134, 144), fs)
+    else:
+        btn(102, y, 82, 18, (24, 25, 29), (80, 82, 90)); ctl(f"gfx.text.{i+1}", "text", 102, y, 82, 18, name.title() + " text (click to type)"); label(105, y + 5, "TEXT", (130, 134, 144), fs)
+frame(192, 112, 160, 138, "CAMERA CONTROL")
+btn(196, 126, 18, 18); label(202, 131, "<", WHITE); ctl("ptz.prev", "button", 196, 126, 18, 18, "Previous camera")
+btn(262, 126, 18, 18); label(268, 131, ">", WHITE); ctl("ptz.next", "button", 262, 126, 18, 18, "Next camera")
+btn(292, 126, 40, 18); label(299, 131, "HOME", WHITE, fs); ctl("ptz.home", "button", 292, 126, 40, 18, "Reset this camera: centre, zoom out")
+d.ellipse([196, 156, 276, 236], fill=(20, 21, 25), outline=(80, 82, 90)); d.ellipse([226, 186, 246, 206], fill=(60, 62, 70)); label(228, 238, "PAN / TILT", (150, 154, 166), fs)
+ctl("ptz.stick", "stick", 196, 156, 80, 80, "Pan / tilt: click towards a side to nudge, scroll to zoom")
+d.rectangle([286, 150, 300, 240], fill=(20, 21, 25)); label(284, 240, "ZOOM", (150, 154, 166), fs); ctl("ptz.zoom", "fader", 286, 150, 14, 90, "Zoom (top = in)")
 im.save(p("textures/block/desk_panel.png"))
+json.dump({"width": 384, "height": 256, "controls": CONTROLS}, open(p("panel.json"), "w"), indent=1)
 
-# ---- multiview monitor face (140x90, 10 px per block pixel) ----
-im = Image.new("RGB", (140, 90), (14, 15, 19)); d = ImageDraw.Draw(im); f = font(8)
-d.rectangle([4, 4, 67, 39], fill=(11, 14, 24), outline=(48, 50, 58)); d.rectangle([72, 4, 135, 39], fill=(11, 14, 24), outline=(48, 50, 58))
-d.text((8, 28), "PVW", fill=GREEN, font=f); d.text((76, 28), "PGM", fill=ORANGE, font=f)
-for i in range(8):
-    x = 3 + 17 * i; d.rectangle([x, 48, x + 14, 59], fill=(11, 14, 24), outline=(48, 50, 58)); d.text((x + 2, 66), f"CAM{i+1}", fill=(150, 154, 166), font=font(6))
+# ---- multiview monitor face (480x180 = 3 blocks x 18 block pixels, 10 px per block pixel) ----
+im = Image.new("RGB", (480, 180), (14, 15, 19)); d = ImageDraw.Draw(im); f = font(9)
+d.rectangle([8, 8, 235, 135], fill=(11, 14, 24), outline=(48, 50, 58)); d.rectangle([244, 8, 471, 135], fill=(11, 14, 24), outline=(48, 50, 58))
+label(14, 118, "PVW", GREEN, f); label(250, 118, "PGM", ORANGE, f)
+for i in range(16):
+    x = 8 + 29 * i; d.rectangle([x, 144, x + 26, 163], fill=(11, 14, 24), outline=(48, 50, 58)); label(x + 8 if i < 9 else x + 4, 166, str(i + 1), (150, 154, 166), font(8))
 im.save(p("textures/block/desk_screen.png"))
 im = Image.new("RGB", (16, 16), BODY); d = ImageDraw.Draw(im); d.rectangle([0, 0, 15, 1], fill=DARKB); im.save(p("textures/block/desk_body.png"))
+im = Image.new("RGB", (16, 16), (8, 9, 12)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 15, 15], outline=(30, 32, 38)); im.save(p("textures/block/screen_front.png"))
 
 # ---- remote item (16x16) ----
 im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -79,16 +105,27 @@ for i, fc in enumerate(("north", "east", "south", "west")):
     for t in ("off", "pvw", "pgm"):
         state["variants"][f"facing={fc},tally={t}"] = {"model": f"directorsystem:block/camera_{t}", "y": i * 90}
 json.dump(state, open(p("blockstates/camera.json"), "w"), indent=1)
-desk = {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "p": "directorsystem:block/desk_panel", "s": "directorsystem:block/desk_screen", "particle": "directorsystem:block/desk_body"},
-        "elements": [
-            {"from": [0, 8, 0], "to": [16, 10, 16], "faces": {"up": {"texture": "#p", "uv": [0, 0, 16, 16]}, "down": {"texture": "#b"}, "north": {"texture": "#b"}, "south": {"texture": "#b"}, "east": {"texture": "#b"}, "west": {"texture": "#b"}}},
-            el([0, 0, 0], [2, 8, 2], "#b"), el([14, 0, 0], [16, 8, 2], "#b"), el([0, 0, 14], [2, 8, 16], "#b"), el([14, 0, 14], [16, 8, 16], "#b"),
-            el([6, 10, 1], [10, 15, 3], "#b"),   # monitor stand
-            {"from": [1, 12, 1], "to": [15, 21, 3], "faces": {"south": {"texture": "#s", "uv": [0, 0, 16, 16]}, "north": {"texture": "#b"}, "east": {"texture": "#b"}, "west": {"texture": "#b"}, "up": {"texture": "#b"}, "down": {"texture": "#b"}}}]}
-json.dump(desk, open(p("models/block/director_desk.json"), "w"), indent=1)
-json.dump({"variants": {f"facing={fc}": {"model": "directorsystem:block/director_desk", "y": ((i + 2) % 4) * 90} for i, fc in enumerate(("north", "east", "south", "west"))}}, open(p("blockstates/director_desk.json"), "w"), indent=1)
+def face(t, uv=None): return {"texture": t, **({"uv": uv} if uv else {})}
+def desk_part(part):
+    c, r = part % 3, part // 3
+    els = [{"from": [0, 0, 0], "to": [16, 8, 16], "faces": {k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "south", "west", "down")} | {"up": face("#b", [0, 0, 16, 16])}},
+           {"from": [0, 8, 0], "to": [16, 10, 16], "faces": {"up": face("#p", [c * 16 / 3, r * 8, (c + 1) * 16 / 3, (r + 1) * 8]), **{k: face("#b", [0, 0, 16, 2]) for k in ("north", "east", "south", "west", "down")}}}]
+    if r == 0:
+        els.append({"from": [6, 10, 1], "to": [10, 12, 3], "faces": {k: face("#b", [0, 0, 4, 2]) for k in ("north", "east", "south", "west", "up", "down")}})
+        els.append({"from": [0, 12, 1], "to": [16, 30, 3], "faces": {"south": face("#s", [c * 16 / 3, 0, (c + 1) * 16 / 3, 16]), **{k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "west", "up", "down")}}})
+    return {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "p": "directorsystem:block/desk_panel", "s": "directorsystem:block/desk_screen", "particle": "directorsystem:block/desk_body"}, "elements": els}
+for part in range(6):
+    json.dump(desk_part(part), open(p(f"models/block/desk_part_{part}.json"), "w"), indent=1)
+FAC = ("north", "east", "south", "west")
+json.dump({"variants": {f"facing={fc}": {"model": "directorsystem:block/desk_part_1", "y": ((i + 2) % 4) * 90} for i, fc in enumerate(FAC)}}, open(p("blockstates/director_desk.json"), "w"), indent=1)
+json.dump({"variants": {f"facing={fc},part={part}": {"model": f"directorsystem:block/desk_part_{part}", "y": ((i + 2) % 4) * 90} for i, fc in enumerate(FAC) for part in range(6)}}, open(p("blockstates/director_desk_part.json"), "w"), indent=1)
+screen = {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "f": "directorsystem:block/screen_front", "particle": "directorsystem:block/desk_body"},
+          "elements": [{"from": [0, 0, 0], "to": [16, 16, 3], "faces": {"south": face("#f", [0, 0, 16, 16]), **{k: face("#b", [0, 0, 16, 3]) for k in ("north", "east", "west", "up", "down")}}}]}
+json.dump(screen, open(p("models/block/audience_screen.json"), "w"), indent=1)
+json.dump({"variants": {f"facing={fc}": {"model": "directorsystem:block/audience_screen", "y": ((i + 2) % 4) * 90} for i, fc in enumerate(FAC)}}, open(p("blockstates/audience_screen.json"), "w"), indent=1)
+json.dump({"parent": "directorsystem:block/audience_screen"}, open(p("models/item/audience_screen.json"), "w"))
 json.dump({"parent": "directorsystem:block/camera_off"}, open(p("models/item/camera.json"), "w"))
-json.dump({"parent": "directorsystem:block/director_desk"}, open(p("models/item/director_desk.json"), "w"))
+json.dump({"parent": "directorsystem:block/desk_part_1"}, open(p("models/item/director_desk.json"), "w"))
 json.dump({"parent": "minecraft:item/handheld", "textures": {"layer0": "directorsystem:item/pairing_remote"}}, open(p("models/item/pairing_remote.json"), "w"))
 
 # ---- mod icon ----

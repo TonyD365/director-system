@@ -1,19 +1,19 @@
 {
  "variants": {
   "facing=north": {
-   "model": "directorsystem:block/director_desk",
+   "model": "directorsystem:block/desk_part_1",
    "y": 180
   },
   "facing=east": {
-   "model": "directorsystem:block/director_desk",
+   "model": "directorsystem:block/desk_part_1",
    "y": 270
   },
   "facing=south": {
-   "model": "directorsystem:block/director_desk",
+   "model": "directorsystem:block/desk_part_1",
    "y": 0
   },
   "facing=west": {
-   "model": "directorsystem:block/director_desk",
+   "model": "directorsystem:block/desk_part_1",
    "y": 90
   }
  }

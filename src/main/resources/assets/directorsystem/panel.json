@@ -1,0 +1,510 @@
+{
+ "width": 384,
+ "height": 256,
+ "controls": [
+  {
+   "id": "pgm.0",
+   "kind": "button",
+   "x": 28,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 1"
+  },
+  {
+   "id": "pvw.0",
+   "kind": "button",
+   "x": 28,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 1"
+  },
+  {
+   "id": "pgm.1",
+   "kind": "button",
+   "x": 48,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 2"
+  },
+  {
+   "id": "pvw.1",
+   "kind": "button",
+   "x": 48,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 2"
+  },
+  {
+   "id": "pgm.2",
+   "kind": "button",
+   "x": 68,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 3"
+  },
+  {
+   "id": "pvw.2",
+   "kind": "button",
+   "x": 68,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 3"
+  },
+  {
+   "id": "pgm.3",
+   "kind": "button",
+   "x": 88,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 4"
+  },
+  {
+   "id": "pvw.3",
+   "kind": "button",
+   "x": 88,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 4"
+  },
+  {
+   "id": "pgm.4",
+   "kind": "button",
+   "x": 108,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 5"
+  },
+  {
+   "id": "pvw.4",
+   "kind": "button",
+   "x": 108,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 5"
+  },
+  {
+   "id": "pgm.5",
+   "kind": "button",
+   "x": 128,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 6"
+  },
+  {
+   "id": "pvw.5",
+   "kind": "button",
+   "x": 128,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 6"
+  },
+  {
+   "id": "pgm.6",
+   "kind": "button",
+   "x": 148,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 7"
+  },
+  {
+   "id": "pvw.6",
+   "kind": "button",
+   "x": 148,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 7"
+  },
+  {
+   "id": "pgm.7",
+   "kind": "button",
+   "x": 168,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 8"
+  },
+  {
+   "id": "pvw.7",
+   "kind": "button",
+   "x": 168,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 8"
+  },
+  {
+   "id": "pgm.8",
+   "kind": "button",
+   "x": 188,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 9"
+  },
+  {
+   "id": "pvw.8",
+   "kind": "button",
+   "x": 188,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 9"
+  },
+  {
+   "id": "pgm.9",
+   "kind": "button",
+   "x": 208,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 10"
+  },
+  {
+   "id": "pvw.9",
+   "kind": "button",
+   "x": 208,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 10"
+  },
+  {
+   "id": "pgm.10",
+   "kind": "button",
+   "x": 228,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 11"
+  },
+  {
+   "id": "pvw.10",
+   "kind": "button",
+   "x": 228,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 11"
+  },
+  {
+   "id": "pgm.11",
+   "kind": "button",
+   "x": 248,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 12"
+  },
+  {
+   "id": "pvw.11",
+   "kind": "button",
+   "x": 248,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 12"
+  },
+  {
+   "id": "pgm.12",
+   "kind": "button",
+   "x": 268,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 13"
+  },
+  {
+   "id": "pvw.12",
+   "kind": "button",
+   "x": 268,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 13"
+  },
+  {
+   "id": "pgm.13",
+   "kind": "button",
+   "x": 288,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 14"
+  },
+  {
+   "id": "pvw.13",
+   "kind": "button",
+   "x": 288,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 14"
+  },
+  {
+   "id": "pgm.14",
+   "kind": "button",
+   "x": 308,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 15"
+  },
+  {
+   "id": "pvw.14",
+   "kind": "button",
+   "x": 308,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 15"
+  },
+  {
+   "id": "pgm.15",
+   "kind": "button",
+   "x": 328,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: camera 16"
+  },
+  {
+   "id": "pvw.15",
+   "kind": "button",
+   "x": 328,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: camera 16"
+  },
+  {
+   "id": "pgm.16",
+   "kind": "button",
+   "x": 348,
+   "y": 58,
+   "w": 18,
+   "h": 20,
+   "hint": "Program: black"
+  },
+  {
+   "id": "pvw.16",
+   "kind": "button",
+   "x": 348,
+   "y": 82,
+   "w": 18,
+   "h": 20,
+   "hint": "Preview: nothing"
+  },
+  {
+   "id": "cut",
+   "kind": "button",
+   "x": 8,
+   "y": 112,
+   "w": 52,
+   "h": 34,
+   "hint": "Cut: swap preview and program"
+  },
+  {
+   "id": "auto",
+   "kind": "button",
+   "x": 64,
+   "y": 112,
+   "w": 52,
+   "h": 34,
+   "hint": "Auto: mix preview onto program (1 s)"
+  },
+  {
+   "id": "ftb",
+   "kind": "button",
+   "x": 120,
+   "y": 112,
+   "w": 52,
+   "h": 34,
+   "hint": "Fade to black"
+  },
+  {
+   "id": "tbar",
+   "kind": "fader",
+   "x": 358,
+   "y": 112,
+   "w": 16,
+   "h": 134,
+   "hint": "T-bar: mix preview onto program (top = done)"
+  },
+  {
+   "id": "gfx.toggle.0",
+   "kind": "button",
+   "x": 54,
+   "y": 168,
+   "w": 26,
+   "h": 18,
+   "hint": "Lower 3Rd on/off"
+  },
+  {
+   "id": "gfx.color.0",
+   "kind": "button",
+   "x": 84,
+   "y": 168,
+   "w": 14,
+   "h": 18,
+   "hint": "Lower 3Rd colour"
+  },
+  {
+   "id": "gfx.text.0",
+   "kind": "text",
+   "x": 102,
+   "y": 168,
+   "w": 40,
+   "h": 18,
+   "hint": "Lower third: name (click to type)"
+  },
+  {
+   "id": "gfx.text.1",
+   "kind": "text",
+   "x": 144,
+   "y": 168,
+   "w": 40,
+   "h": 18,
+   "hint": "Lower third: second line (click to type)"
+  },
+  {
+   "id": "gfx.toggle.1",
+   "kind": "button",
+   "x": 54,
+   "y": 188,
+   "w": 26,
+   "h": 18,
+   "hint": "Logo on/off"
+  },
+  {
+   "id": "gfx.color.1",
+   "kind": "button",
+   "x": 84,
+   "y": 188,
+   "w": 14,
+   "h": 18,
+   "hint": "Logo colour"
+  },
+  {
+   "id": "gfx.text.2",
+   "kind": "text",
+   "x": 102,
+   "y": 188,
+   "w": 82,
+   "h": 18,
+   "hint": "Logo text (click to type)"
+  },
+  {
+   "id": "gfx.toggle.2",
+   "kind": "button",
+   "x": 54,
+   "y": 208,
+   "w": 26,
+   "h": 18,
+   "hint": "Title on/off"
+  },
+  {
+   "id": "gfx.color.2",
+   "kind": "button",
+   "x": 84,
+   "y": 208,
+   "w": 14,
+   "h": 18,
+   "hint": "Title colour"
+  },
+  {
+   "id": "gfx.text.3",
+   "kind": "text",
+   "x": 102,
+   "y": 208,
+   "w": 82,
+   "h": 18,
+   "hint": "Title text (click to type)"
+  },
+  {
+   "id": "gfx.toggle.3",
+   "kind": "button",
+   "x": 54,
+   "y": 228,
+   "w": 26,
+   "h": 18,
+   "hint": "Ticker on/off"
+  },
+  {
+   "id": "gfx.color.3",
+   "kind": "button",
+   "x": 84,
+   "y": 228,
+   "w": 14,
+   "h": 18,
+   "hint": "Ticker colour"
+  },
+  {
+   "id": "gfx.text.4",
+   "kind": "text",
+   "x": 102,
+   "y": 228,
+   "w": 82,
+   "h": 18,
+   "hint": "Ticker text (click to type)"
+  },
+  {
+   "id": "ptz.prev",
+   "kind": "button",
+   "x": 196,
+   "y": 126,
+   "w": 18,
+   "h": 18,
+   "hint": "Previous camera"
+  },
+  {
+   "id": "ptz.next",
+   "kind": "button",
+   "x": 262,
+   "y": 126,
+   "w": 18,
+   "h": 18,
+   "hint": "Next camera"
+  },
+  {
+   "id": "ptz.home",
+   "kind": "button",
+   "x": 292,
+   "y": 126,
+   "w": 40,
+   "h": 18,
+   "hint": "Reset this camera: centre, zoom out"
+  },
+  {
+   "id": "ptz.stick",
+   "kind": "stick",
+   "x": 196,
+   "y": 156,
+   "w": 80,
+   "h": 80,
+   "hint": "Pan / tilt: click towards a side to nudge, scroll to zoom"
+  },
+  {
+   "id": "ptz.zoom",
+   "kind": "fader",
+   "x": 286,
+   "y": 150,
+   "w": 14,
+   "h": 90,
+   "hint": "Zoom (top = in)"
+  }
+ ]
+}

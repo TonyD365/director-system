@@ -9,6 +9,7 @@
   "license": "MIT",
   "icon": "assets/directorsystem/icon.png",
   "environment": "*",
+  "mixins": ["directorsystem.mixins.json"],
   "entrypoints": {
     "main": ["dev.tonyd365.directorsystem.DirectorSystem"],
     "client": ["dev.tonyd365.directorsystem.client.DirectorClient"]

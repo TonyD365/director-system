@@ -12,5 +12,8 @@
   "message.directorsystem.remote.nodesk": "请先对导播台右键",
   "message.directorsystem.remote.paired": "摄像机已配对到输入 %s",
   "message.directorsystem.remote.released": "已解除配对",
-  "message.directorsystem.remote.full": "这台导播台的 8 路输入已满"
+  "message.directorsystem.remote.full": "这台导播台的 8 路输入已满",
+  "block.directorsystem.audience_screen": "观众屏幕",
+  "block.directorsystem.director_desk_part": "导播台（部件）",
+  "message.directorsystem.remote.screen": "已把 %s 块屏幕连到导播台"
 }

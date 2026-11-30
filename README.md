@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Minecraft Live Director System: wireless cameras with tally lights, and a director desk" width="820">
+  <img src="docs/images/banner.svg" alt="Minecraft Live Director System: wireless cameras with tally lights, a director desk, audience screens and an OBS output" width="820">
 </p>
 
 <p align="center">
@@ -35,42 +35,64 @@ There is no cable between a camera and the desk: they are paired over the air wi
 
 ## Features
 
-- **Wireless Camera:** a camera on a tripod with a transmitter. The tally light sits on top and on the back, where the operator sees it, and gives off a little light.
-- **Director Desk:** eight inputs, a program and a preview bus, **CUT**, **AUTO** (a one-second mix) and **FTB** (fade to black). The pressed buttons light up on the desk in the world, and the multiview monitor on it shows the tally frames.
-- **Desk screen:** right-click the desk for the full panel, with the multiview, a button per input on each bus, and keys (1-8 preview, Shift+1-8 program, Space cut, Enter auto).
-- **Pairing Remote:** tune it on a desk, then use it on cameras to add them to the next free input (use it on a paired camera again to release it). A camera that is out of range (64 blocks) or in an unloaded chunk shows no signal and its tally is dark.
-- **Multiplayer:** the desk is controlled on the server, so every player sees the same tally lights. English and Chinese.
+- **Wireless Camera** (up to **16** per desk): a camera on a tripod with a transmitter. The tally light sits on top and on the back, where the operator sees it, and gives off a little light.
+- **Director Desk:** a big console, **3 blocks wide and 2 deep**, with a multiview monitor. You **right-click the controls on the block itself**, no screen needed: 16 camera buttons on the **PGM** and **PVW** rows (plus black), **CUT**, **AUTO** (one-second mix), **FTB** (fade to black), and a **T-bar** you move with the mouse wheel or a click. Point at a control to see what it is and its value; the pressed buttons light up on the panel. The panel is baked into the block models (one texture), only the lit parts are drawn live.
+- **Camera control** on the desk: pick a camera with `<` `>`, then click the **joystick** towards a side to pan and tilt, use the **zoom** fader (click or mouse wheel), **HOME** to reset. The pictures follow.
+- **On-air graphics**, cut on and off like sources: **lower third** (name and second line), **logo**, **title card** and a scrolling **ticker**. Each has an on/off button, a colour button and a text box (click the text field to type).
+- **Audience Screen:** shows the **program** picture in the world. Screens that touch and face the same way join into one big picture. Link them with the remote.
+- **OBS output over HTTP** (off by default): the program picture and every camera as a JPEG snapshot or an MJPEG stream.
+- **Pairing Remote:** tune it on the desk, then use it on cameras (adds the next free input; again to release) or on an Audience Screen (links the whole wall). A camera out of range (64 blocks) or in an unloaded chunk shows no signal and its tally is dark.
+- **Multiplayer:** the desk is controlled on the server, so every player sees the same tally lights.
 
-![The director desk in the world](docs/images/desk.png)
+![Four of the sixteen cameras: preview (green), program (orange), off](docs/images/tally.png)
 
-![The desk screen](docs/images/desk-screen.png)
+![The audience screen shows the program, with a lower third, logo and ticker](docs/images/audience-screen.png)
+
+![The director desk](docs/images/desk.png)
 
 ## Install
 
 1. Minecraft **1.20.1** with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
-2. Put `directorsystem-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/director-system/releases/latest) into `mods`. On a server, put it on the server too.
+2. Put `directorsystem-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/director-system/releases/latest) into `mods`. On a server, put it on the server too (the pictures and the HTTP output are drawn by clients, see below).
 
 ## How to use it
 
-1. Craft or take from the creative tab (*Minecraft Live Director System*) a **Director Desk**, a few **Wireless Cameras** and a **Pairing Remote**.
-2. Place the desk. Right-click it with the remote ("Remote tuned"). Right-click each camera with the remote: they take inputs 1, 2, 3…
-3. Right-click the desk with an empty hand. Press a number on the **PVW** row, then **CUT** or **AUTO**, and watch the cameras' lights change.
+1. Take from the creative tab (*Minecraft Live Director System*) a **Director Desk**, **Wireless Cameras**, a **Pairing Remote** and **Audience Screens**.
+2. Place the desk (it needs a free 3 x 2 area). Right-click it with the remote ("Remote tuned"), then right-click each camera with the remote: they take inputs 1, 2, 3...
+3. Right-click a PVW button on the desk panel, then **CUT** or **AUTO** (or push the T-bar with the mouse wheel) and watch the cameras' lights change. Right-click a screen with the remote to show the program on it.
+
+## Which side draws the pictures
+
+**The client.** Only a game with a graphics card can draw the world, so camera pictures are drawn by each player's game, from the camera's position, pan, tilt and zoom, into a texture: the audience screens and the desk monitor you can see draw their own picture on your computer, and only while they are in view and near you. A camera whose chunk is not loaded on your side shows no signal. A dedicated server draws nothing; it only keeps the desk state (which camera is on program, graphics, camera control) and sets the tally lights.
+
+The **HTTP output runs in the game that has it switched on**, so it is a client too: run a (spectator) game on the computer with OBS, stand near the desk, and it draws the pictures for the desk nearest to you.
+
+## OBS over HTTP
+
+Off by default. In `config/directorsystem.json` set `"httpEnabled": true` (port `httpPort`, default 8765) and restart. It listens on `127.0.0.1` only (this computer) unless you set `"httpAllowNetwork": true`.
+
+| URL | What |
+| --- | --- |
+| `/program.html`, `/camera/N.html` | a page for an OBS **Browser source** |
+| `/program.mjpg`, `/camera/N.mjpg` | an MJPEG stream (OBS **Media source**, "input format" `mjpeg`) |
+| `/program.jpg`, `/camera/N.jpg` | one JPEG snapshot |
+
+`N` is 1 to 16. The program picture has the graphics on it; camera pictures are clean. A picture is only drawn while someone asks for it (about 20 per second at 640 x 360), so it costs nothing when unused.
+
+![The program picture as OBS gets it](docs/images/obs-program.jpg)
 
 ## How it works
 
-The desk keeps the eight inputs, the program and the preview. After every change (and every second, to notice a
-camera that was moved or removed) it sets each paired camera's `tally` block state, so the lights are plain block
-states that every client already knows. The one rule is in [`Tally.java`](src/main/java/dev/tonyd365/directorsystem/Tally.java):
-a camera without signal is dark; on program, or being mixed in during an AUTO mix, it is orange; on preview, green.
+The desk keeps the inputs, buses, the T-bar, the graphics and each camera's pan, tilt and zoom. After every change (and every second, to notice a camera that was moved or removed) it sets each paired camera's `tally` block state. The one rule is in [`Tally.java`](src/main/java/dev/tonyd365/directorsystem/Tally.java): a camera without signal is dark; on program, or being mixed in during a mix, it is orange; on preview, green. The panel layout is one file, [`panel.json`](src/main/resources/assets/directorsystem/panel.json), written by `scripts/gen_assets.py` together with the texture, so the picture and the clickable areas cannot drift apart.
 
 ## Not yet
 
-- The pictures on the multiview are stand-ins. **Live camera pictures** (cameras rendered to textures and shown on the monitor and the desk screen) are the next step.
+- The thumbnails under the monitor are tally tiles, not live pictures (only preview and program are live).
 - Only Minecraft 1.20.1 for now; the build is set up for more versions with [Stonecutter](https://stonecutter.kikugie.dev/).
 
 ## Build
 
-`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk and three cameras, drives the desk, checks every tally colour (PGM orange, PVW green, off) and takes pictures. `python3 scripts/gen_assets.py` redraws the textures and models.
+`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, sixteen cameras and a screen wall, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, camera control and graphics, fetches pictures over HTTP, and takes screenshots (23 checks). `python3 scripts/gen_assets.py` redraws the textures and models.
 
 ## License
 
