@@ -80,6 +80,7 @@ for i in range(16):
     x = 8 + 29 * i; d.rectangle([x, 144, x + 26, 163], fill=(11, 14, 24), outline=(48, 50, 58)); label(x + 8 if i < 9 else x + 4, 166, str(i + 1), (150, 154, 166), font(8))
 im.save(p("textures/block/desk_screen.png"))
 im = Image.new("RGB", (16, 16), BODY); d = ImageDraw.Draw(im); d.rectangle([0, 0, 15, 1], fill=DARKB); im.save(p("textures/block/desk_body.png"))
+im = Image.new("RGB", (16, 16), (28, 29, 34)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 15, 0], fill=(90, 92, 100)); im.save(p("textures/block/key_side.png"))
 im = Image.new("RGB", (16, 16), (8, 9, 12)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 15, 15], outline=(30, 32, 38)); im.save(p("textures/block/screen_front.png"))
 
 # ---- remote item (16x16) ----
@@ -130,14 +131,47 @@ for i, fc in enumerate(("north", "east", "south", "west")):
         state["variants"][f"facing={fc},tally={t}"] = {"model": f"directorsystem:block/camera_{t}", "y": i * 90}
 json.dump(state, open(p("blockstates/camera.json"), "w"), indent=1)
 def face(t, uv=None): return {"texture": t, **({"uv": uv} if uv else {})}
+KEY = 1.5      # key caps stand this many block pixels above the panel
+def clip(r, c, rr):
+    """Intersection of panel rectangle r=(x,y,w,h) with block (c, rr), as block-pixel (x0, z0, x1, z1) and panel pixels, or None."""
+    x0, y0, x1, y1 = r[0], r[1], r[0] + r[2], r[1] + r[3]
+    bx0, by0 = c * 128, rr * 128
+    ix0, iy0, ix1, iy1 = max(x0, bx0), max(y0, by0), min(x1, bx0 + 128), min(y1, by0 + 128)
+    if ix0 >= ix1 or iy0 >= iy1: return None
+    return ((ix0 - bx0) / 8, (iy0 - by0) / 8, (ix1 - bx0) / 8, (iy1 - by0) / 8), (ix0, iy0, ix1, iy1)
+def panel_uv(pp): return [pp[0] / 384 * 16, pp[1] / 256 * 16, pp[2] / 384 * 16, pp[3] / 256 * 16]
+def raised(c, rr, rect, height, top="#p"):
+    cl = clip(rect, c, rr)
+    if not cl: return None
+    (x0, z0, x1, z1), pp = cl
+    return {"from": [x0, 10, z0], "to": [x1, 10 + height, z1], "faces": {"up": face(top, panel_uv(pp)), **{k: face("#k", [0, 0, 4, 1]) for k in ("north", "east", "south", "west")}}}
 def desk_part(part):
     c, r = part % 3, part // 3
-    els = [{"from": [0, 0, 0], "to": [16, 8, 16], "faces": {k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "south", "west", "down")} | {"up": face("#b", [0, 0, 16, 16])}},
+    els = [{"from": [0, 0, 0], "to": [16, 8, 16], "faces": {k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "south", "west", "down", "up")}},
            {"from": [0, 8, 0], "to": [16, 10, 16], "faces": {"up": face("#p", [c * 16 / 3, r * 8, (c + 1) * 16 / 3, (r + 1) * 8]), **{k: face("#b", [0, 0, 16, 2]) for k in ("north", "east", "south", "west", "down")}}}]
+    # raised key caps (they carry the printed labels), the joystick base and section trays
+    for ctl_ in CONTROLS:
+        rect = (ctl_["x"], ctl_["y"], ctl_["w"], ctl_["h"])
+        if ctl_["kind"] in ("button", "text"):
+            e = raised(c, r, rect, KEY)
+        elif ctl_["kind"] == "stick":
+            e = raised(c, r, (ctl_["x"] + 14, ctl_["y"] + 6, ctl_["w"] - 28, ctl_["h"] - 12), 0.8) or None
+            e2 = raised(c, r, (ctl_["x"] + 6, ctl_["y"] + 14, ctl_["w"] - 12, ctl_["h"] - 28), 0.8)
+            if e2: els.append(e2)
+        else:
+            e = raised(c, r, (rect[0] - 3, rect[1] - 3, rect[2] + 6, rect[3] + 6), 0.5)   # fader slot surround
+        if e: els.append(e)
+    for tray in ((4, 154, 184, 96), (192, 112, 160, 138)):
+        for edge in ((tray[0], tray[1], tray[2], 2), (tray[0], tray[1] + tray[3] - 2, tray[2], 2), (tray[0], tray[1], 2, tray[3]), (tray[0] + tray[2] - 2, tray[1], 2, tray[3])):
+            e = raised(c, r, edge, 0.6)
+            if e: els.append(e)
+    if r == 1:   # padded front lip
+        els.append({"from": [0, 10, 13], "to": [16, 11.2, 16], "faces": {k: face("#k", [0, 0, 16, 2]) for k in ("north", "east", "south", "west", "up")}})
     if r == 0:
-        els.append({"from": [6, 10, 1], "to": [10, 12, 3], "faces": {k: face("#b", [0, 0, 4, 2]) for k in ("north", "east", "south", "west", "up", "down")}})
-        els.append({"from": [0, 12, 1], "to": [16, 30, 3], "faces": {"south": face("#s", [c * 16 / 3, 0, (c + 1) * 16 / 3, 16]), **{k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "west", "up", "down")}}})
-    return {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "p": "directorsystem:block/desk_panel", "s": "directorsystem:block/desk_screen", "particle": "directorsystem:block/desk_body"}, "elements": els}
+        els.append({"from": [5, 10, 1], "to": [11, 12, 3], "faces": {k: face("#b", [0, 0, 4, 2]) for k in ("north", "east", "south", "west", "up", "down")}})
+        els.append({"from": [0, 12, 0.5], "to": [16, 30, 3], "faces": {"south": face("#s", [c * 16 / 3, 0, (c + 1) * 16 / 3, 16]), **{k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "west", "up", "down")}}})
+        els.append({"from": [0, 10, 3], "to": [16, 13, 6], "faces": {"up": face("#b", [0, 0, 16, 3]), **{k: face("#b", [0, 0, 16, 3]) for k in ("north", "east", "south", "west")}}})
+    return {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "p": "directorsystem:block/desk_panel", "s": "directorsystem:block/desk_screen", "k": "directorsystem:block/key_side", "particle": "directorsystem:block/desk_body"}, "elements": els}
 for part in range(6):
     json.dump(desk_part(part), open(p(f"models/block/desk_part_{part}.json"), "w"), indent=1)
 FAC = ("north", "east", "south", "west")

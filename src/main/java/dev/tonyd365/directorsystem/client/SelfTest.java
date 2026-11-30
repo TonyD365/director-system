@@ -195,8 +195,11 @@ final class SelfTest {
                 var d = desk(level);
                 click(level, "ptz.next");
                 check("camera control: select next camera", d.ctrlSel == 1);
-                click(level, "ptz.stick", 0.9, 0.3);
-                check("camera control: joystick pans right and tilts up (pan " + d.pan[1] + ", tilt " + d.tilt[1] + ")", d.pan[1] > 5 && d.tilt[1] > 0);
+                Panel.Control stick = Panel.byId("ptz.stick");
+                for (int i = 0; i < 10; i++) {
+                    DeskControls.hold(d, stick, new Panel.Pt(stick.x() + stick.w() * 0.9, stick.y() + stick.h() * 0.3));
+                }
+                check("camera control: holding the joystick pans right and tilts up fast (10 ticks: pan " + d.pan[1] + ", tilt " + d.tilt[1] + ")", d.pan[1] > 30 && d.tilt[1] > 8);
                 click(level, "ptz.zoom", 0.5, 0.2);
                 check("camera control: zoom fader (zoom " + d.zoom[1] + ")", d.zoom[1] > 0.7F && d.zoom[1] < 0.9F);
                 DeskControls.scroll(d, Panel.byId("ptz.zoom"), -1);

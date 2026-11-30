@@ -3,6 +3,7 @@ package dev.tonyd365.directorsystem.client;
 import dev.tonyd365.directorsystem.DeskBlock;
 import dev.tonyd365.directorsystem.DeskBlockEntity;
 import dev.tonyd365.directorsystem.DeskControls;
+import dev.tonyd365.directorsystem.DeskNet;
 import dev.tonyd365.directorsystem.DeskPartBlock;
 import dev.tonyd365.directorsystem.Panel;
 import net.minecraft.client.Minecraft;
@@ -35,6 +36,12 @@ public final class DeskHud {
         hover = Panel.at(p.u(), p.v());
         hoverPt = p;
         hoverMain = hover == null ? null : main;
+        // holding the right button on the joystick or a fader: one update per tick, so it follows at once
+        if (hover != null && DeskControls.holdable(hover) && mc.options.keyUse.isDown()) {
+            var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+            DeskNet.writeScroll(buf, main, hit.getLocation(), 0);
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(DeskNet.HOLD, buf);
+        }
     }
 
     public static void render(GuiGraphics g, float partial) {

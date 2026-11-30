@@ -34,16 +34,34 @@ public final class DeskControls {
                     case "next" -> d.selectCamera(1);
                     case "home" -> d.ptzHome();
                     case "zoom" -> d.ptz(0, 0, (float) along(c, p));
-                    case "stick" -> {
-                        double dx = (p.u() - (c.x() + c.w() / 2)) / (c.w() / 2), dy = (p.v() - (c.y() + c.h() / 2)) / (c.h() / 2);
-                        d.ptzNudge((float) (dx * 20), (float) (-dy * 12));
-                    }
+                    case "stick" -> { } // the joystick works while held: see hold()
                     default -> { }
                 }
             }
             default -> { }
         }
         return true;
+    }
+
+    /**
+     * Called every tick while the right mouse button is held on a control: the joystick pans and tilts towards the side
+     * you point at (up to 6 degrees per tick), faders follow the crosshair like a dragged knob.
+     */
+    public static void hold(DeskBlockEntity d, Panel.Control c, Panel.Pt p) {
+        switch (c.id()) {
+            case "ptz.stick" -> {
+                double dx = (p.u() - (c.x() + c.w() / 2)) / (c.w() / 2), dy = (p.v() - (c.y() + c.h() / 2)) / (c.h() / 2);
+                if (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08) {
+                    d.ptzNudge((float) (dx * 6), (float) (-dy * 4));
+                }
+            }
+            case "ptz.zoom", "tbar" -> press(d, c, p);
+            default -> { }
+        }
+    }
+
+    public static boolean holdable(Panel.Control c) {
+        return c.id().equals("ptz.stick") || c.id().equals("ptz.zoom") || c.id().equals("tbar");
     }
 
     /** One notch of the mouse wheel over a control (dir +1 or -1). Returns whether the control reacts to it. */

@@ -49,7 +49,8 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         ps.translate(-0.5, 0, -0.5);
         MultiBufferSource vc = buffers;
         Matrix4f m = ps.last().pose();
-        float top = 10F / 16F + 0.002F;
+        float top = (10F + 1.5F) / 16F + 0.002F;   // on top of the key caps
+        float panelTop = 10F / 16F + 0.002F;
         boolean mixing = d.blend() > 0;
         for (int i = 0; i <= 16; i++) {
             int slot = i == 16 ? -1 : i;
@@ -74,24 +75,29 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
                 lit(vc, m, "gfx.toggle." + i, top, col);
             }
         }
-        handle(vc, m, "tbar", d.tbar, top);
-        handle(vc, m, "ptz.zoom", d.zoom[d.ctrlSel], top);
+        handle(vc, m, "tbar", d.tbar, 14, 4);
+        handle(vc, m, "ptz.zoom", d.zoom[d.ctrlSel], 12, 4);
         Panel.Control st = Panel.byId("ptz.stick");
-        double cx = st.x() + st.w() / 2 + d.pan[d.ctrlSel] / 90 * 30, cy = st.y() + st.h() / 2 - d.tilt[d.ctrlSel] / 45 * 30;
-        flat(vc, m, cx - 4, cy - 4, 8, 8, top + 0.001F, OR);
+        double cx = st.x() + st.w() / 2, cy = st.y() + st.h() / 2;
+        double kx = cx + d.pan[d.ctrlSel] / 90 * 22, ky = cy - d.tilt[d.ctrlSel] / 45 * 22;
+        // shaft from the base to the knob, then the knob
+        prism(vc, m, cx, cy, 11F / 16F, 7, kx, ky, 14F / 16F, 7, new int[] {70, 72, 80}, new int[] {40, 42, 48});
+        cuboid(vc, m, kx - 7, ky - 7, 14F / 16F, 14, 14, 3F / 16F, new int[] {58, 60, 68}, new int[] {30, 31, 36});
+        flat(vc, m, kx - 2.5, ky - 2.5, 5, 5, 17F / 16F + 0.002F, OR);
         if (DeskHud.hoverMain != null && DeskHud.hoverMain.equals(d.getBlockPos()) && DeskHud.hover != null) {
             Panel.Control c = DeskHud.hover;
-            flat(vc, m, c.x() - 1, c.y() - 1, c.w() + 2, 1, top + 0.002F, WHITE);
-            flat(vc, m, c.x() - 1, c.y() + c.h(), c.w() + 2, 1, top + 0.002F, WHITE);
-            flat(vc, m, c.x() - 1, c.y(), 1, c.h(), top + 0.002F, WHITE);
-            flat(vc, m, c.x() + c.w(), c.y(), 1, c.h(), top + 0.002F, WHITE);
+            float hy = (c.kind().equals("button") || c.kind().equals("text") ? top : panelTop + 0.0005F) + 0.002F;
+            flat(vc, m, c.x() - 1, c.y() - 1, c.w() + 2, 1, hy, WHITE);
+            flat(vc, m, c.x() - 1, c.y() + c.h(), c.w() + 2, 1, hy, WHITE);
+            flat(vc, m, c.x() - 1, c.y(), 1, c.h(), hy, WHITE);
+            flat(vc, m, c.x() + c.w(), c.y(), 1, c.h(), hy, WHITE);
         }
         // monitor: pictures first, then tally frames and thumbnails
         int s = d.ctrlSel;
         text(ps, buffers, "CAM " + (s + 1), 218, 131, top + 0.003F);
-        text(ps, buffers, "P " + Math.round(d.pan[s]), 304, 160, top + 0.003F);
-        text(ps, buffers, "T " + Math.round(d.tilt[s]), 304, 172, top + 0.003F);
-        text(ps, buffers, "Z " + Math.round(d.zoom[s] * 100) + "%", 304, 184, top + 0.003F);
+        text(ps, buffers, "P " + Math.round(d.pan[s]), 304, 160, panelTop + 0.003F);
+        text(ps, buffers, "T " + Math.round(d.tilt[s]), 304, 172, panelTop + 0.003F);
+        text(ps, buffers, "Z " + Math.round(d.zoom[s] * 100) + "%", 304, 184, panelTop + 0.003F);
         if (d.pvw >= 0 && d.status[d.pvw] == DeskBlockEntity.OK) {
             picture(buffers, m, Feeds.camera(d.getBlockPos(), d.pvw), 8, 8, 228, 128);
         }
@@ -138,9 +144,36 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         flat(vc, m, k.x(), k.y(), k.w(), k.h(), y, c);
     }
 
-    private static void handle(MultiBufferSource vc, Matrix4f m, String id, float value, float y) {
+    /** A fader knob: a small box that slides along the control's track. */
+    private static void handle(MultiBufferSource vc, Matrix4f m, String id, float value, double depth, double heightPx) {
         Panel.Control k = Panel.byId(id);
-        flat(vc, m, k.x() - 2, k.y() + (1 - value) * (k.h() - 6), k.w() + 4, 6, y + 0.001F, new int[] {220, 222, 230});
+        double vc0 = k.y() + depth / 2 + (1 - value) * (k.h() - depth);
+        cuboid(vc, m, k.x() - 4, vc0 - depth / 2, 10F / 16F + 0.5F / 16F, k.w() + 8, depth, (float) heightPx / 16F, new int[] {225, 228, 235}, new int[] {110, 112, 120});
+        flat(vc, m, k.x() - 4, vc0 - 1, k.w() + 8, 2, (10F + 0.5F + (float) heightPx) / 16F + 0.002F, OR);
+    }
+
+    private static int[] shade(int[] c, float f) {
+        return new int[] {(int) (c[0] * f), (int) (c[1] * f), (int) (c[2] * f)};
+    }
+
+    /** A box standing on the panel: u, v, width, depth in panel pixels; y0 and height in blocks. */
+    private static void cuboid(MultiBufferSource vc, Matrix4f m, double u, double v, float y0, double w, double d, float h, int[] top, int[] side) {
+        float x1 = (float) (u / Panel.PX - 1), x2 = (float) ((u + w) / Panel.PX - 1), z1 = (float) (v / Panel.PX), z2 = (float) ((v + d) / Panel.PX), y1 = y0 + h;
+        quad(vc, m, x1, y1, z1, x1, y1, z2, x2, y1, z2, x2, y1, z1, top);
+        quad(vc, m, x1, y0, z2, x2, y0, z2, x2, y1, z2, x1, y1, z2, shade(side, 1.0F));
+        quad(vc, m, x1, y0, z1, x1, y1, z1, x2, y1, z1, x2, y0, z1, shade(side, 0.8F));
+        quad(vc, m, x1, y0, z1, x1, y0, z2, x1, y1, z2, x1, y1, z1, shade(side, 0.7F));
+        quad(vc, m, x2, y0, z1, x2, y1, z1, x2, y1, z2, x2, y0, z2, shade(side, 0.9F));
+    }
+
+    /** A slanted post (the joystick shaft): a square of side px at (u0, v0) on the panel up to a square at (u1, v1), height y1. */
+    private static void prism(MultiBufferSource vc, Matrix4f m, double u0, double v0, float y0, double s0, double u1, double v1, float y1, double s1, int[] side, int[] top) {
+        float[] a = {(float) ((u0 - s0 / 2) / Panel.PX - 1), (float) ((u0 + s0 / 2) / Panel.PX - 1), (float) ((v0 - s0 / 2) / Panel.PX), (float) ((v0 + s0 / 2) / Panel.PX)};
+        float[] b = {(float) ((u1 - s1 / 2) / Panel.PX - 1), (float) ((u1 + s1 / 2) / Panel.PX - 1), (float) ((v1 - s1 / 2) / Panel.PX), (float) ((v1 + s1 / 2) / Panel.PX)};
+        quad(vc, m, a[0], y0, a[3], a[1], y0, a[3], b[1], y1, b[3], b[0], y1, b[3], shade(side, 1.0F));
+        quad(vc, m, a[0], y0, a[2], a[0], y0, a[3], b[0], y1, b[3], b[0], y1, b[2], shade(side, 0.7F));
+        quad(vc, m, a[1], y0, a[2], a[1], y0, a[3], b[1], y1, b[3], b[1], y1, b[2], shade(side, 0.9F));
+        quad(vc, m, a[0], y0, a[2], a[1], y0, a[2], b[1], y1, b[2], b[0], y1, b[2], shade(side, 0.8F));
     }
 
     private void text(PoseStack ps, MultiBufferSource buffers, String s, double u, double v, float y) {
