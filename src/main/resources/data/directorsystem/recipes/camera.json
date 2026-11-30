@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" R ","IGI","ISI"],"key":{"R":{"item":"minecraft:redstone_torch"},"I":{"item":"minecraft:iron_ingot"},"G":{"item":"minecraft:glass_pane"},"S":{"item":"minecraft:stick"}},"result":{"item":"directorsystem:camera"}}

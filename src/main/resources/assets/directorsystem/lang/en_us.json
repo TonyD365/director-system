@@ -1,0 +1,19 @@
+{
+  "itemGroup.directorsystem": "Minecraft Live Director System",
+  "block.directorsystem.camera": "Wireless Camera",
+  "block.directorsystem.director_desk": "Director Desk",
+  "item.directorsystem.pairing_remote": "Pairing Remote",
+  "tally.directorsystem.off": "off",
+  "tally.directorsystem.pvw": "preview (green)",
+  "tally.directorsystem.pgm": "program (orange)",
+  "message.directorsystem.camera.paired": "Camera %s, tally: %s",
+  "message.directorsystem.camera.unpaired": "Not paired to a desk. Tune a Pairing Remote on a desk, then use it on this camera.",
+  "message.directorsystem.remote.tuned": "Remote tuned to this desk",
+  "message.directorsystem.remote.nodesk": "Use the remote on a Director Desk first",
+  "message.directorsystem.remote.paired": "Camera paired to input %s",
+  "message.directorsystem.remote.released": "Camera released",
+  "message.directorsystem.remote.full": "This desk has all 8 inputs in use",
+  "block.directorsystem.audience_screen": "Audience Screen",
+  "block.directorsystem.director_desk_part": "Director Desk (part)",
+  "message.directorsystem.remote.screen": "%s screen(s) linked to the desk"
+}
