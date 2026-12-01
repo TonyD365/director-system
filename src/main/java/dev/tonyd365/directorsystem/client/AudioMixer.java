@@ -73,6 +73,21 @@ public final class AudioMixer {
         INBOX.add(new Object[] {id, volume, pitch, bus});
     }
 
+    /** Frames of ready-made sound per bus, played one after another (they come in bursts, once per server tick). */
+    private static final java.util.ArrayDeque<float[]>[] PQ = newQueues();
+    private static final float[][] PCUR = new float[BUSES][];
+    private static final int[] PPOS = new int[BUSES];
+    private static final boolean[] PPLAY = new boolean[BUSES];
+
+    @SuppressWarnings("unchecked")
+    private static java.util.ArrayDeque<float[]>[] newQueues() {
+        var q = new java.util.ArrayDeque[BUSES];
+        for (int i = 0; i < BUSES; i++) {
+            q[i] = new java.util.ArrayDeque<float[]>();
+        }
+        return q;
+    }
+
     public static void pcm(int bus, short[] frame) {
         INBOX.add(new Object[] {frame, bus});
     }
@@ -144,7 +159,10 @@ public final class AudioMixer {
                     }
                     int bus = (Integer) m[1];
                     if (bus >= 0 && bus < BUSES) {
-                        VOICES[bus].add(new Voice(pcm, 1F, 1F));
+                        PQ[bus].add(pcm);
+                        while (PQ[bus].size() > 12) {
+                            PQ[bus].poll();
+                        }
                     }
                 }
             }
@@ -163,6 +181,24 @@ public final class AudioMixer {
                     }
                     if (v.pos >= v.pcm.length) {
                         it.remove();
+                    }
+                }
+                // ready-made sound: back to back, after a short run-up so a late frame does not leave a gap
+                if (!PPLAY[bus] && PQ[bus].size() >= 2) {
+                    PPLAY[bus] = true;
+                }
+                for (int i = 0; i < CHUNK && PPLAY[bus]; i++) {
+                    if (PCUR[bus] == null) {
+                        PCUR[bus] = PQ[bus].poll();
+                        PPOS[bus] = 0;
+                        if (PCUR[bus] == null) {
+                            PPLAY[bus] = false;
+                            break;
+                        }
+                    }
+                    mixed[i] += PCUR[bus][PPOS[bus]++];
+                    if (PPOS[bus] >= PCUR[bus].length) {
+                        PCUR[bus] = null;
                     }
                 }
                 synchronized (CHUNKS[bus]) {

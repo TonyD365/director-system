@@ -460,7 +460,8 @@ final class SelfTest {
                 pl.teleportTo(level, 0.5, y, 3.4, 180F, 0F);
             });
             case 374 -> server.execute(() -> look(level, 0.5, y, 3.4, -4.0, y + 1.2, -6.0));
-            case 410 -> {
+            case 404 -> new Thread(() -> paTests(server, level)).start();
+            case 560 -> {
                 log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
                 mc.stop();
             }
@@ -524,6 +525,136 @@ final class SelfTest {
             double sec = (System.nanoTime() - t0) / 1e9, fr = Feeds.frames - f0, rn = Feeds.worldRenders - r0;
             log(String.format("BENCH %-30s %6.1f fps | %5.1f world renders/s | %5.2f ms per world render", names[sc], fr / sec, rn / sec,
                     rn > 0 ? (Feeds.worldNanos - n0) / 1e6 / rn : 0.0) + " wanted: " + Feeds.wantedNow());
+        }
+    }
+
+    // ---- PA speakers (VenueSound) into the camera microphones, heard in /program.wav ----
+
+    /** Pretends to be a speaker's voice thread: one 20 ms sine frame per speaker every 20 ms, until stopped. */
+    private static final class Pa extends Thread {
+        volatile boolean stop;
+        final ServerLevel level;
+        final double[][] speakers;
+        double phase;
+        java.lang.reflect.Method venue;
+
+        Pa(ServerLevel level, double[][] speakers) {
+            this.level = level;
+            this.speakers = speakers;
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("venuesound")) {
+                try {
+                    venue = Class.forName("dev.tonyd365.venuesound.api.SpeakerAudio").getMethod("dispatch", ServerLevel.class, BlockPos.class, double.class, double.class, double.class, int.class, short[].class);
+                } catch (ReflectiveOperationException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+
+        @Override
+        public void run() {
+            long next = System.nanoTime();
+            while (!stop) {
+                short[] f = new short[960];
+                for (int i = 0; i < 960; i++) {
+                    f[i] = (short) (8000 * Math.sin(phase));
+                    phase += 2 * Math.PI * 440 / 48000;
+                }
+                for (int k = 0; k < speakers.length; k++) {
+                    double[] s = speakers[k];
+                    if (venue != null) {
+                        // through VenueSound's own API and our listener on it
+                        try {
+                            venue.invoke(null, level, new BlockPos(k, 0, 0), s[0], s[1], s[2], 16, f.clone());
+                        } catch (ReflectiveOperationException e) {
+                            throw new RuntimeException(e);
+                        }
+                    } else {
+                        PaMixer.onFrame(level, new BlockPos(k, 0, 0), s[0], s[1], s[2], 16, f.clone());
+                    }
+                }
+                next += 20_000_000L;
+                try {
+                    Thread.sleep(Math.max(1, (next - System.nanoTime()) / 1_000_000L));
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
+    }
+
+    private static int peak(java.io.InputStream in, long ms) throws Exception {
+        long end = System.currentTimeMillis() + ms;
+        int peak = 0;
+        byte[] buf = new byte[1920];
+        while (System.currentTimeMillis() < end) {
+            int n = in.readNBytes(buf, 0, buf.length);
+            for (int i = 0; i + 1 < n; i += 2) {
+                peak = Math.max(peak, Math.abs((short) ((buf[i] & 255) | (buf[i + 1] << 8))));
+            }
+        }
+        return peak;
+    }
+
+    private static void paTests(net.minecraft.server.MinecraftServer server, ServerLevel level) {
+        try {
+            var holder = new Object() { double[] mic; float level1; };
+            server.execute(() -> {
+                // the first desk was taken apart by an earlier check: a small one of its own, with one camera
+                BlockPos dp = new BlockPos(30, y, 40), cp = new BlockPos(30, y, 36);
+                place(level, DirectorSystem.DESK, dp, Direction.SOUTH);
+                ((ConsoleBlock) DirectorSystem.DESK).setPlacedBy(level, dp, DirectorSystem.DESK.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH), null, ItemStack.EMPTY);
+                level.setBlockAndUpdate(cp, DirectorSystem.CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+                var d = (DeskBlockEntity) level.getBlockEntity(dp);
+                d.togglePair(cp);
+                d.setPgm(0);
+                PaMixer.enable();
+                var pos = AudioRelay.sources(d, 0).get(0).pos();
+                holder.mic = new double[] {pos.x, pos.y, pos.z};
+                holder.level1 = d.micLevel[0];
+            });
+            Thread.sleep(300);
+            double[] m = holder.mic;
+            HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + Integer.getInteger("directorsystem.httpPort", 8765) + "/program.wav").openConnection();
+            c.setReadTimeout(8000);
+            var in = c.getInputStream();
+            in.readNBytes(44);
+            int relayedBefore = AudioRelay.relayed;
+            peak(in, 500);
+            // one speaker 2 blocks from the microphone (range 16): (1 - 2/16) of its level
+            Pa one = new Pa(level, new double[][] {{m[0] + 2, m[1], m[2]}});
+            one.start();
+            peak(in, 700);
+            long f0 = PaMixer.framesSent;
+            long t0 = System.currentTimeMillis();
+            int pOne = peak(in, 1000);
+            double framesOne = (PaMixer.framesSent - f0) * 1000.0 / (System.currentTimeMillis() - t0);
+            one.stop = true;
+            double want = 8000 * (1 - 2.0 / 16) * holder.level1;
+            check("PA" + (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("venuesound") ? " (through VenueSound's API)" : "") + ": a speaker 2 blocks from the program camera's microphone is heard in /program.wav at its distance level (peak " + pOne + ", expected about " + (int) want + ")", pOne > want * 0.8 && pOne < want * 1.15);
+            peak(in, 600);
+            // a speaker out of reach: nothing
+            Pa far = new Pa(level, new double[][] {{m[0] + 40, m[1], m[2]}});
+            far.start();
+            peak(in, 700);
+            int pFar = peak(in, 800);
+            far.stop = true;
+            check("PA: a speaker out of range is not heard (peak " + pFar + ")", pFar < 60);
+            peak(in, 600);
+            // two speakers in reach: their sum, still one frame every 20 ms per output
+            Pa two = new Pa(level, new double[][] {{m[0] + 2, m[1], m[2]}, {m[0] - 2, m[1], m[2]}});
+            two.start();
+            peak(in, 700);
+            f0 = PaMixer.framesSent;
+            t0 = System.currentTimeMillis();
+            int pTwo = peak(in, 1000);
+            double framesTwo = (PaMixer.framesSent - f0) * 1000.0 / (System.currentTimeMillis() - t0);
+            two.stop = true;
+            check("PA: two speakers in reach add up (peak " + pTwo + ", expected about " + (int) (2 * want) + ")", pTwo > 2 * want * 0.8 && pTwo < 2 * want * 1.15);
+            check("PA: two speakers do not change the number of frames per second (" + (int) framesOne + " with one, " + (int) framesTwo + " with two)", framesOne > 60 && Math.abs(framesTwo - framesOne) < framesOne * 0.1);
+            check("PA: audience screens do not replay the speaker sound (" + (AudioRelay.relayed - relayedBefore) + " sounds played)", AudioRelay.relayed == relayedBefore);
+            in.close();
+        } catch (Exception e) {
+            check("PA: " + e, false);
         }
     }
 

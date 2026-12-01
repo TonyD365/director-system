@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * pick up the Minecraft sounds played near them. The sound of the camera on program is played again, as an ordinary
  * Minecraft sound, at the audience screens linked to the desk (so players near a screen hear it, positional, about 16
  * blocks at full level) and to the wearers of director headphones bound to the desk (anywhere in the dimension).
- * Nothing here needs another mod; Simple Voice Chat voices are not picked up.
+ * Nothing here needs another mod; Simple Voice Chat voices are not picked up here (speakers of VenueSound are: see PaMixer).
  */
 public final class AudioRelay {
     public static final Set<DeskBlockEntity> DESKS = ConcurrentHashMap.newKeySet();
@@ -64,6 +64,11 @@ public final class AudioRelay {
             }
         }
         return out;
+    }
+
+    /** Whether input {@code slot} is on the program now. */
+    public static boolean onProgram(DeskBlockEntity d, int slot) {
+        return programSlots(d).contains(slot);
     }
 
     /** The inputs whose sound is on the program now: the program camera, and the preview camera once a mix is past halfway. */
@@ -123,43 +128,6 @@ public final class AudioRelay {
                 }
             }
         }
-    }
-
-    /**
-     * For a sound source that is not a Minecraft sound (Simple Voice Chat audio from another mod, say): one 20 ms frame
-     * (48 kHz, mono) played at {@code at}. The microphones near it carry it to the HTTP sound output of their camera
-     * and of the program. It is not played again in the world: such a source already plays itself there.
-     */
-    public static void pushPcm(ServerLevel level, Vec3 at, short[] frame) {
-        if (!AudioNet.anyListener()) {
-            return;
-        }
-        for (DeskBlockEntity d : DESKS) {
-            if (d.getLevel() != level) {
-                continue;
-            }
-            float[] g = gains(d, at, 1F);
-            float prog = 0;
-            for (int slot : programSlots(d)) {
-                prog = Math.max(prog, g[slot]);
-            }
-            for (int slot = 0; slot < g.length; slot++) {
-                if (g[slot] > 0.01F) {
-                    AudioNet.sendPcm(level, scale(frame, g[slot]), slot);
-                }
-            }
-            if (prog > 0.01F) {
-                AudioNet.sendPcm(level, scale(frame, prog), AudioNet.PROGRAM);
-            }
-        }
-    }
-
-    private static short[] scale(short[] f, float gain) {
-        short[] o = new short[f.length];
-        for (int i = 0; i < f.length; i++) {
-            o[i] = (short) Math.max(-32768, Math.min(32767, f[i] * gain));
-        }
-        return o;
     }
 
     private static void play(ServerLevel level, DeskBlockEntity d, float prog, float prev, Holder<SoundEvent> sound, float pitch, long seed) {

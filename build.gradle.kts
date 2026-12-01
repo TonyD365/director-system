@@ -31,6 +31,11 @@ dependencies {
     // loom-back-compat turns mod* into the plain configurations on 26.x
     modImplementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_version")}")
+    // -PvenueJar=<remapped venuesound jar>: run with VenueSound (and Simple Voice Chat), to check that speakers are heard
+    if (findProperty("venueJar") != null) {
+        modLocalRuntime(files(findProperty("venueJar")!!))
+        modLocalRuntime("maven.modrinth:simple-voice-chat:fabric-1.20.1-2.6.27")
+    }
     // -Psodium=true: run the test client with Sodium and Iris, to check the pictures with them
     if (findProperty("sodium") == "true") {
         modLocalRuntime("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
