@@ -33,7 +33,7 @@ import java.util.function.BiFunction;
  */
 public class ConsoleBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 56, 3)), COLLISION = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 32, 3));
+    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 24, 3)), COLLISION = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 32, 3));
 
     public final Panel panel;
     private final BiFunction<BlockPos, BlockState, BlockEntity> factory;
@@ -118,6 +118,7 @@ public class ConsoleBlock extends BaseEntityBlock {
                 DirectorSystem.openText.accept(main, Integer.parseInt(c.id().substring(c.id().lastIndexOf('.') + 1)));
             }
         } else if (level.getBlockEntity(main) instanceof ConsoleEntity ce) {
+            DirectorSystem.LOGGER.debug("console press {} by {} at {} onGround {}", c.id(), player.getName().getString(), player.position(), player.onGround());
             ce.press(c, p);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

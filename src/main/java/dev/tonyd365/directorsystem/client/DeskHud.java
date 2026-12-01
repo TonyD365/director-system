@@ -4,6 +4,7 @@ import dev.tonyd365.directorsystem.ConsoleBlock;
 import dev.tonyd365.directorsystem.ConsoleEntity;
 import dev.tonyd365.directorsystem.ConsolePartBlock;
 import dev.tonyd365.directorsystem.DeskNet;
+import dev.tonyd365.directorsystem.DirectorSystem;
 import dev.tonyd365.directorsystem.Panel;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -22,7 +23,24 @@ public final class DeskHud {
     private DeskHud() {
     }
 
+    private static int watch;
+
+    /** After a click on a console: for a second, writes where the player and the view are to the log (to find out what moves them). */
+    private static void watch(Minecraft mc) {
+        if (watch > 0 && mc.player != null && mc.level != null) {
+            watch--;
+            var below = mc.level.getBlockState(mc.player.blockPosition().below());
+            DirectorSystem.LOGGER.info("console click watch {}: player {} onGround {} vel {} pitch {} yaw {} view {} camera {} fov {} below {} inBlock {}", 30 - watch, mc.player.position(), mc.player.onGround(),
+                    mc.player.getDeltaMovement(), mc.player.getXRot(), mc.player.getYRot(), mc.getCameraEntity() == mc.player ? "player" : mc.getCameraEntity(), mc.gameRenderer.getMainCamera().getPosition(), mc.options.fov().get(),
+                    below, !mc.level.getBlockState(mc.player.blockPosition()).getCollisionShape(mc.level, mc.player.blockPosition()).isEmpty());
+        }
+    }
+
     public static void tick(Minecraft mc) {
+        watch(mc);
+        if (hover != null && mc.options.keyUse.isDown() && watch == 0) {
+            watch = 30;
+        }
         hoverMain = null;
         hover = null;
         hoverEntity = null;
