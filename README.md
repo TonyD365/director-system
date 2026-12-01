@@ -91,7 +91,7 @@ Off by default. In `config/directorsystem.json` set `"httpEnabled": true` (port 
 | `/program.mjpg`, `/camera/N.mjpg` | an MJPEG stream (OBS **Media source**, "input format" `mjpeg`) |
 | `/program.jpg`, `/camera/N.jpg` | one JPEG snapshot |
 
-`N` is 1 to 16. The program picture has the graphics on it; camera pictures are clean. A picture is only drawn while someone asks for it (about 20 per second at 640 x 360), so it costs nothing when unused.
+`N` is 1 to 16. The program picture has the graphics on it; camera pictures are clean. A picture is only drawn while someone asks for it, at 1280 x 720 by default (`httpWidth`: 960, 1280 or 1920; `httpQuality`: JPEG quality), about 15 per second for the program, so it costs nothing when unused. Pictures on screens and monitors in the world are drawn only while in view, near (`feedDistance`, 64 blocks) and facing you, at lower rates the further the game falls under `targetFps` (60); `feedQuality` is `off`, `low`, `medium` or `high`.
 
 ![The program picture as OBS gets it](docs/images/obs-program.jpg)
 

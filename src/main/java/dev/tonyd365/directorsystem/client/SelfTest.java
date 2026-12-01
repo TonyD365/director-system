@@ -206,6 +206,10 @@ final class SelfTest {
         if (stage != 2) {
             return;
         }
+        if (BENCH) {
+            bench(mc, server, level);
+            return;
+        }
         switch (tick) {
             case 100 -> server.execute(() -> {
                 desk(level, "pgm.0");
@@ -469,6 +473,60 @@ final class SelfTest {
         }
     }
 
+    // ---- -Dbenchmark: frames per second and cost per world render in four situations ----
+    private static final boolean BENCH = Boolean.getBoolean("directorsystem.bench");
+    private static final int WARM = 60, SAMPLE = 200;
+    private static long f0, r0, n0, t0;
+
+    private static void bench(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level) {
+        String[] names = {"away: feeds off", "away: normal", "desk monitor: feeds off", "desk monitor: normal (PGM+PVW)", "screens: feeds off", "screens: multiview+program", "away + HTTP program request"};
+        int[] view = {0, 0, 1, 1, 2, 2, 0};
+        int per = WARM + SAMPLE, sc = (tick - 100) / per, at = (tick - 100) % per;
+        if (tick == 1) {
+            mc.options.renderDistance().set(24);
+            mc.options.framerateLimit().set(260);
+            mc.options.enableVsync().set(false);
+        }
+        if (tick == 90) {
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 1920, 1080);
+        }
+        if (tick < 100) {
+            return;
+        }
+        if (sc >= names.length) {
+            mc.stop();
+            return;
+        }
+        if (at == 0) {
+            server.execute(() -> {
+                if (desk(level).pgm < 0) {
+                    desk(level, "pgm.0");
+                    desk(level, "pvw.1");
+                }
+                switch (view[sc]) {
+                    case 0 -> look(level, 0.5, y + 2.2, 4.0, 0.5, y + 2.2, 20.0);
+                    case 1 -> look(level, 0.5, y + 3.2, 4.8, 0.5, y + 0.9, 1.2);
+                    default -> look(level, 0.5, y + 2.2, -1.5, 0.5, y + 1.8, -10.0);
+                }
+            });
+        }
+        Feeds.skip = sc == 0 || sc == 2 || sc == 4;
+        if (sc == 6) {
+            Feeds.request(true, 0);
+        }
+        if (at == WARM) {
+            f0 = Feeds.frames;
+            r0 = Feeds.worldRenders;
+            n0 = Feeds.worldNanos;
+            t0 = System.nanoTime();
+        }
+        if (at == per - 1) {
+            double sec = (System.nanoTime() - t0) / 1e9, fr = Feeds.frames - f0, rn = Feeds.worldRenders - r0;
+            log(String.format("BENCH %-30s %6.1f fps | %5.1f world renders/s | %5.2f ms per world render", names[sc], fr / sec, rn / sec,
+                    rn > 0 ? (Feeds.worldNanos - n0) / 1e6 / rn : 0.0) + " wanted: " + Feeds.wantedNow());
+        }
+    }
+
     private static void place(ServerLevel level, Block block, BlockPos pos, Direction f) {
         level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(ConsoleBlock.FACING, f));
     }
@@ -519,6 +577,18 @@ final class SelfTest {
         for (int h = 0; h < 2; h++) {
             level.setBlockAndUpdate(new BlockPos(-1, y + h, -3), Blocks.RED_WOOL.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(1, y + h, -3), Blocks.BLUE_WOOL.defaultBlockState());
+        }
+        if (BENCH) {
+            // a town to draw, so a world render costs something: columns of stone, brick and glass
+            var rnd = new java.util.Random(7);
+            for (int x = -60; x <= 60; x += 2) {
+                for (int z = 14; z <= 90; z += 2) {
+                    int h = 2 + rnd.nextInt(12);
+                    for (int k = 0; k < h; k++) {
+                        level.setBlock(new BlockPos(x, y + k, z), (k % 3 == 2 ? Blocks.GLASS : rnd.nextBoolean() ? Blocks.STONE_BRICKS : Blocks.OAK_PLANKS).defaultBlockState(), 2);
+                    }
+                }
+            }
         }
         look(level, 0.5, y + 3.2, 6.0, 0.5, y + 0.8, -4.0);
     }

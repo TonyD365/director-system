@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /** Draws the program picture of the linked desk on the front of an audience screen; touching screens facing the same way share one picture. */
@@ -51,15 +52,21 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity> {
         int left = run(level, be.getBlockPos(), f, right.getOpposite()), rt = run(level, be.getBlockPos(), f, right);
         int up = run(level, be.getBlockPos(), f, Direction.UP), down = run(level, be.getBlockPos(), f, Direction.DOWN);
         int nx = left + rt + 1, ny = up + down + 1;
+        // a picture is only asked for while this screen is in view, faces the player and is near
+        Vec3 centre = Vec3.atCenterOf(be.getBlockPos());
+        double seen = Feeds.seen(centre, 0.9 * Math.max(nx, ny), Vec3.atLowerCornerOf(f.getNormal()));
+        if (seen < 0) {
+            return;
+        }
         Feeds.Feed feed;
         if (be.getBlockState().getBlock() instanceof ScreenBlock sb && sb.multiview) {
-            feed = Feeds.multiview(be.desk);
+            feed = Feeds.multiview(be.desk, seen);
         } else if (be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d && d.screenSrc == 1 && d.pvw >= 0) {
-            feed = Feeds.camera(be.desk, d.pvw);
+            feed = Feeds.camera(be.desk, d.pvw, seen);
         } else if (be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d2 && d2.screenSrc == 2) {
-            feed = Feeds.multiview(be.desk);
+            feed = Feeds.multiview(be.desk, seen);
         } else {
-            feed = Feeds.program(be.desk);
+            feed = Feeds.program(be.desk, seen);
         }
         if (!feed.valid) {
             return;

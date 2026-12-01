@@ -41,6 +41,7 @@ public class DirectorClient implements ClientModInitializer {
         });
         HudRenderCallback.EVENT.register(DeskHud::render);
         DirectorConfig cfg = DirectorConfig.load();
+        Feeds.config = cfg;
         if (cfg.httpEnabled) {
             HttpOut.start(cfg);
             // tell the server this client wants the sound the microphones hear (for the WAV streams)

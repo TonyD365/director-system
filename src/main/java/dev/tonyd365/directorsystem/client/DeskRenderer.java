@@ -61,10 +61,15 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         ps.translate(-0.5, 0, -0.5);
         Baked.draw(d, key(d, light), ps, buffers, (p, out) -> solid(new PanelDraw(p, out, panel.mainCol, light), d, panel));
         // live: the pictures on the monitor and the outline of the control under the crosshair
-        if (d.pvw >= 0 && d.status[d.pvw] == DeskBlockEntity.OK) {
-            picture(ps, buffers, Feeds.camera(d.getBlockPos(), d.pvw), PVW, panel.mainCol);
+        // both monitors sit above the deck, about 4.8 blocks wide, the centre one block to the left of the main block (before turning)
+        var turn = Axis.YP.rotationDegrees(-d.getBlockState().getValue(ConsoleBlock.FACING).get2DDataValue() * 90F).transform(new org.joml.Vector3f(-1.0F, 0, -0.31F));
+        double seen = Feeds.seen(new net.minecraft.world.phys.Vec3(d.getBlockPos().getX() + 0.5 + turn.x, d.getBlockPos().getY() + 2.65, d.getBlockPos().getZ() + 0.5 + turn.z), 2.5, null);
+        if (seen >= 0) {
+            if (d.pvw >= 0 && d.status[d.pvw] == DeskBlockEntity.OK) {
+                picture(ps, buffers, Feeds.camera(d.getBlockPos(), d.pvw, seen), PVW, panel.mainCol);
+            }
+            picture(ps, buffers, Feeds.program(d.getBlockPos(), seen), PGM, panel.mainCol);
         }
-        picture(ps, buffers, Feeds.program(d.getBlockPos()), PGM, panel.mainCol);
         if (DeskHud.hoverMain != null && DeskHud.hoverMain.equals(d.getBlockPos()) && DeskHud.hover != null) {
             Panel.Control c = DeskHud.hover;
             PanelDraw g = new PanelDraw(ps, buffers, panel.mainCol, PanelDraw.FULL_BRIGHT);

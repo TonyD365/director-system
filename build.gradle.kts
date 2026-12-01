@@ -84,6 +84,8 @@ loom {
             // run/<version>
             runDir = rootProject.file("run/$mc").relativeTo(projectDir).path
             vmArg("-Ddirectorsystem.selftest=" + (findProperty("selftest") ?: "false"))
+            vmArg("-Ddirectorsystem.bench=" + (findProperty("bench") ?: "false"))
+            vmArg("-Ddirectorsystem.httpPort=" + (findProperty("httpPort") ?: "8765"))
             vmArg("-Ddirectorsystem.http=" + (findProperty("selftest") ?: "false"))
             programArgs("--username", "SelfTest", "--width", "1280", "--height", "720")
         }

@@ -34,7 +34,7 @@
 
 ## OBS（HTTP）
 
-默认关闭。在 `config/directorsystem.json` 里设 `"httpEnabled": true`（端口 `httpPort`，默认 8765）后重启。默认只监听 `127.0.0.1`，设 `"httpAllowNetwork": true` 才对局域网开放。`/program.html` 和 `/camera/N.html`（N 为 1 到 16）给 OBS 的浏览器源；`.mjpg` 是 MJPEG 流（媒体源）；`.jpg` 是单张快照。播出画面带字幕包装，机位画面是干净的。
+默认关闭。在 `config/directorsystem.json` 里设 `"httpEnabled": true`（端口 `httpPort`，默认 8765）后重启。默认只监听 `127.0.0.1`，设 `"httpAllowNetwork": true` 才对局域网开放。`/program.html` 和 `/camera/N.html`（N 为 1 到 16）给 OBS 的浏览器源；`.mjpg` 是 MJPEG 流（媒体源）；`.jpg` 是单张快照。播出画面带字幕包装，机位画面是干净的。HTTP 画面默认 1280×720（`httpWidth`：960、1280 或 1920；`httpQuality`：JPEG 质量）。世界里屏幕和监视器上的画面只在你看得到、够近（`feedDistance`，64 格）且朝向你时才绘制，游戏帧率低于 `targetFps`（60）时自动降低刷新率；`feedQuality` 可设 `off`、`low`、`medium`、`high`。
 
 ## 怎么用
 
