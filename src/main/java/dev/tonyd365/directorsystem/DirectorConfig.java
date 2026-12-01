@@ -24,12 +24,23 @@ public final class DirectorConfig {
     public int feedDistance = 64;
     /** The frame rate the pictures give way to: when the game runs slower than this they are drawn less often. */
     public int targetFps = 60;
-    /** Width of the pictures the HTTP output serves (16:9): 960, 1280 or 1920. The screens in the world stay small. */
-    public int httpWidth = 1280;
-    /** Pictures per second of the HTTP output, 5..60. The world is drawn once more for each, so 60 needs a fast computer. */
-    public int httpFps = 30;
+    /** Height of the program picture the HTTP output serves (16:9, the width follows): 576, 720, 1024 or 1080. The screens in the world stay small. */
+    public int httpHeight = 1024;
+    /** Old setting from before httpHeight: only read, to convert an old file (0 = not set). */
+    public int httpWidth;
+    /** Pictures per second of the program over HTTP, 5..60. The world is drawn once more for each, so 60 needs a fast computer. */
+    public int httpFps = 60;
+    /** Pictures per second of a single camera over HTTP (/camera/N), 1..60; they are 1280 x 720. */
+    public int httpCameraFps = 15;
     /** JPEG quality of the HTTP pictures, 1..100. */
-    public int httpQuality = 90;
+    public int httpQuality = 80;
+
+    public static final int[] HEIGHTS = {576, 720, 1024, 1080};
+
+    /** 16:9, rounded down to an even number. */
+    public static int widthOf(int height) {
+        return (height * 16 / 9) & ~1;
+    }
 
     /** Server: how far (blocks) a camera may be from its desk and still have signal. */
     public int cameraRange = 512;
@@ -53,13 +64,26 @@ public final class DirectorConfig {
         DirectorConfig c = new DirectorConfig();
         try {
             if (Files.exists(file)) {
-                c = gson.fromJson(Files.readString(file), DirectorConfig.class);
+                String text = Files.readString(file);
+                c = gson.fromJson(text, DirectorConfig.class);
+                var json = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
+                if (json.has("httpWidth") && !json.has("httpHeight") && c.httpWidth > 0) {
+                    c.httpHeight = c.httpWidth * 9 / 16;   // an old file: keep its picture size (snapped below)
+                }
             } else {
                 Files.writeString(file, gson.toJson(c));
             }
         } catch (Exception e) {
             DirectorSystem.LOGGER.warn("Could not read {}: {}", file, e.toString());
         }
+        int best = HEIGHTS[0];
+        for (int h : HEIGHTS) {
+            best = Math.abs(h - c.httpHeight) < Math.abs(best - c.httpHeight) ? h : best;
+        }
+        c.httpHeight = best;
+        c.httpFps = Math.max(5, Math.min(60, c.httpFps));
+        c.httpCameraFps = Math.max(1, Math.min(60, c.httpCameraFps));
+        c.httpQuality = Math.max(1, Math.min(100, c.httpQuality));
         c.cameraRange = Math.max(16, Math.min(2048, c.cameraRange));
         c.maxLoadedCameras = Math.max(0, Math.min(256, c.maxLoadedCameras));
         if (Boolean.getBoolean("directorsystem.http")) {
