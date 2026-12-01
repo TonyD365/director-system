@@ -7,7 +7,7 @@
     "MouseHandlerMixin",
     "ShaderLightsAccessor",
     "CameraAccessor",
-    "GameRendererMixin","MinecraftAccessor","MinecraftMixin"
+    "GameRendererMixin","MinecraftAccessor","MinecraftMixin","LevelRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

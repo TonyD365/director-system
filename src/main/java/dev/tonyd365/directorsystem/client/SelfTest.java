@@ -769,6 +769,61 @@ final class SelfTest {
         int mid = img.getRGB(img.getWidth() / 2, img.getHeight() / 2), mr = (mid >> 16) & 255, mg = (mid >> 8) & 255, mb = mid & 255;
         java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("ds-8-crane-picture.jpg"), jpg);
         check("crane: its picture shows what is in front of its lens (centre pixel " + mr + "," + mg + "," + mb + ", a red block)", mr > 80 && mr > 3 * mg && mr > 3 * mb);
+        // an actor in front of the lens must be in the picture: a villager 3 blocks ahead, compared with the same picture without it
+        onServer(server, () -> {
+            level.setBlockAndUpdate(new BlockPos(cp.getX(), y + 1, cp.getZ() + 8), Blocks.AIR.defaultBlockState());
+            return null;
+        });
+        ticks(25);
+        var base = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+        onServer(server, () -> {
+            var v = new net.minecraft.world.entity.npc.Villager(net.minecraft.world.entity.EntityType.VILLAGER, level);
+            v.setNoAi(true);
+            v.setPersistenceRequired();
+            v.setPos(cx, y, cp.getZ() + 0.5 + 5.47 + 3.0);
+            level.addFreshEntity(v);
+            return null;
+        });
+        ticks(25);
+        var withV = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+        java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("ds-10-villager-picture.jpg"), fetchBytes("/program.jpg"));
+        int diff = 0;
+        for (int yy = 150; yy < 570; yy += 2) {
+            for (int xx = 400; xx < 880; xx += 2) {
+                int a = base.getRGB(xx, yy), b = withV.getRGB(xx, yy);
+                if (Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 60) {
+                    diff++;
+                }
+            }
+        }
+        check("crane: an actor (a villager 3 blocks in front of the lens) is in the picture (" + diff + " of 50400 sampled pixels changed)", diff > 4000);
+        // and a far one (20 blocks ahead, small but there)
+        onServer(server, () -> {
+            for (var v : level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, new net.minecraft.world.phys.AABB(cx - 30, y - 5, cz - 5, cx + 30, y + 10, cz + 60))) {
+                v.setPos(cx, y, cp.getZ() + 0.5 + 5.47 + 20.0);
+            }
+            return null;
+        });
+        ticks(25);
+        var farV = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+        onServer(server, () -> {
+            for (var v : level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, new net.minecraft.world.phys.AABB(cx - 30, y - 5, cz - 5, cx + 30, y + 10, cz + 70))) {
+                v.discard();
+            }
+            return null;
+        });
+        ticks(25);
+        var farBase = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+        int farDiff = 0;
+        for (int yy = 200; yy < 520; yy++) {
+            for (int xx = 560; xx < 720; xx++) {
+                int a = farBase.getRGB(xx, yy), b = farV.getRGB(xx, yy);
+                if (Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 60) {
+                    farDiff++;
+                }
+            }
+        }
+        check("crane: an actor 20 blocks in front of the lens is in the picture too (" + farDiff + " pixels changed)", farDiff > 150);
         var cliF = new java.util.concurrent.CompletableFuture<CameraBlockEntity>();
         mc.execute(() -> cliF.complete((CameraBlockEntity) mc.level.getBlockEntity(cp)));
         var cli = cliF.get(5, java.util.concurrent.TimeUnit.SECONDS);
