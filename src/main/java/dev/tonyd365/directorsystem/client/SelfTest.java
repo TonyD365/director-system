@@ -399,6 +399,20 @@ final class SelfTest {
                 check("tally rule (no signal is dark)", Tally.of(false, 0, 0, 1, false) == Tally.OFF && Tally.of(true, 0, 0, 1, false) == Tally.PGM
                         && Tally.of(true, 1, 0, 1, false) == Tally.PVW && Tally.of(true, 2, 0, 1, false) == Tally.OFF);
             });
+            case 362 -> server.execute(() -> {
+                var pl = level.getServer().getPlayerList().getPlayers().get(0);
+                pl.teleportTo(level, 0.5, y + 0.625, 1.4, 180F, 50F);
+                pl.getAbilities().flying = false;
+                pl.onUpdateAbilities();
+            });
+            case 368 -> {
+                Panel.Control c = Panel.DESK.byId("pvw.3");
+                Vec3 hit = world(Panel.DESK, main, c.x() + c.w() / 2, c.y() + c.h() / 2);
+                BlockPos bp = BlockPos.containing(hit);
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, bp, false));
+            }
+            case 372 -> check("clicking a desk key while standing on the desk does not move the player (y " + mc.player.getY() + ", view " + (mc.getCameraEntity() == mc.player ? "own" : "foreign") + ")", Math.abs(mc.player.getY() - (y + 0.625)) < 0.01 && mc.getCameraEntity() == mc.player);
+            case 374 -> server.execute(() -> look(level, 0.5, y, 3.4, -4.0, y + 1.2, -6.0));
             case 410 -> {
                 log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
                 mc.stop();
