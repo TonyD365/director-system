@@ -1,0 +1,52 @@
+{
+ "variants": {
+  "facing=north,tally=off": {
+   "model": "directorsystem:block/crane_base",
+   "y": 0
+  },
+  "facing=north,tally=pvw": {
+   "model": "directorsystem:block/crane_base",
+   "y": 0
+  },
+  "facing=north,tally=pgm": {
+   "model": "directorsystem:block/crane_base",
+   "y": 0
+  },
+  "facing=east,tally=off": {
+   "model": "directorsystem:block/crane_base",
+   "y": 90
+  },
+  "facing=east,tally=pvw": {
+   "model": "directorsystem:block/crane_base",
+   "y": 90
+  },
+  "facing=east,tally=pgm": {
+   "model": "directorsystem:block/crane_base",
+   "y": 90
+  },
+  "facing=south,tally=off": {
+   "model": "directorsystem:block/crane_base",
+   "y": 180
+  },
+  "facing=south,tally=pvw": {
+   "model": "directorsystem:block/crane_base",
+   "y": 180
+  },
+  "facing=south,tally=pgm": {
+   "model": "directorsystem:block/crane_base",
+   "y": 180
+  },
+  "facing=west,tally=off": {
+   "model": "directorsystem:block/crane_base",
+   "y": 270
+  },
+  "facing=west,tally=pvw": {
+   "model": "directorsystem:block/crane_base",
+   "y": 270
+  },
+  "facing=west,tally=pgm": {
+   "model": "directorsystem:block/crane_base",
+   "y": 270
+  }
+ }
+}

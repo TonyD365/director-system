@@ -46,7 +46,11 @@ public final class CcuControls {
                 }
             }
             case "zoom" -> d.rig(s, Float.NaN, Float.NaN, (float) along(c, p), Float.NaN);
-            case "track" -> d.rig(s, Float.NaN, Float.NaN, Float.NaN, (float) along(c, p));
+            case "track" -> {
+                if (!d.isCrane(s)) {
+                    d.rig(s, Float.NaN, Float.NaN, Float.NaN, (float) along(c, p));
+                }
+            }
             default -> { }
         }
     }
@@ -83,7 +87,11 @@ public final class CcuControls {
         int s = d.ctrlSel;
         switch (c.id()) {
             case "zoom", "stick" -> d.rig(s, Float.NaN, Float.NaN, d.zoom[s] + dir * 0.05F, Float.NaN);
-            case "track" -> d.rig(s, Float.NaN, Float.NaN, Float.NaN, d.track[s] + dir * 0.05F);
+            case "track" -> {
+                if (!d.isCrane(s)) {
+                    d.rig(s, Float.NaN, Float.NaN, Float.NaN, d.track[s] + dir * 0.05F);
+                }
+            }
             case "mic.level" -> d.setMic(s, null, null, d.micLevel[s] + dir * 0.1F);
             default -> {
                 return false;

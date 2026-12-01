@@ -160,7 +160,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
                 g.box(e.x(), e.y(), e.w(), e.h(), top, 0.5, live ? 0xC81E1E : 0x341010);
                 g.textCentered("ON AIR", e.x(), e.x() + e.w(), e.y() + 5, top + 0.5, 2.2, live ? 0xFFFFFFFF : 0xFF7A3A3A);
             } else {
-                g.text("PGM " + (d.pgm < 0 ? "BLK" : "CAM " + (d.pgm + 1)) + "  PVW " + (d.pvw < 0 ? "-" : "CAM " + (d.pvw + 1)), e.x() + 6, e.y() + 5, top, 1.0, 0xFFFFC080);
+                g.text("PGM " + (d.pgm < 0 ? "BLK" : "CAM " + (d.pgm + 1) + (d.isCrane(d.pgm) ? " (ARM: MANUAL)" : "")) + "  PVW " + (d.pvw < 0 ? "-" : "CAM " + (d.pvw + 1)), e.x() + 6, e.y() + 5, top, 1.0, 0xFFFFC080);
                 g.text("MIX " + d.mixLen / 20F + "s  TBAR " + Math.round(d.tbar * 100) + "%  SCR " + new String[] {"PGM", "PVW", "ALL"}[Math.max(0, Math.min(2, d.screenSrc))],
                         e.x() + 6, e.y() + 17, top, 1.0, 0xFF9EE8B8);
             }

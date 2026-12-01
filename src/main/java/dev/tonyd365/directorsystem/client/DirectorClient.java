@@ -27,11 +27,25 @@ public class DirectorClient implements ClientModInitializer {
         ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, world) -> {
             if (be instanceof DeskBlockEntity d) {
                 Feeds.desks.add(d);
+            } else if (be instanceof dev.tonyd365.directorsystem.CameraBlockEntity c && c.isCrane()) {
+                Cranes.LIST.add(c);
             }
+        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.CraneNet.STATE, (client, handler, buf, sender) -> {
+            var pos = buf.readBlockPos();
+            float yaw = buf.readFloat(), pitch = buf.readFloat();
+            java.util.UUID op = buf.readBoolean() ? buf.readUUID() : null;
+            client.execute(() -> {
+                if (client.level != null && client.level.getBlockEntity(pos) instanceof dev.tonyd365.directorsystem.CameraBlockEntity c) {
+                    c.applyState(yaw, pitch, op);
+                }
+            });
         });
         ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, world) -> {
             if (be instanceof DeskBlockEntity d) {
                 Feeds.desks.remove(d);
+            } else if (be instanceof dev.tonyd365.directorsystem.CameraBlockEntity c) {
+                Cranes.LIST.remove(c);
             }
         });
         ClientTickEvents.START_CLIENT_TICK.register(mc -> {

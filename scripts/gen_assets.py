@@ -197,7 +197,18 @@ def slider_elements():   # a rail along X with a carriage (the head and a longer
     return [el([0, 2, 6], [16, 4, 10], "#s"), el([1, 0, 5], [3, 2, 11], "#c"), el([13, 0, 5], [15, 2, 11], "#c"), el([0, 4, 7], [16, 4.5, 9], "#c")]
 def jib_elements():     # the base of a camera crane; the boom turns and tilts live
     return [el([2, 0, 2], [14, 2, 14], "#c"), el([7, 2, 7], [9, 12, 9], "#s"), el([5.5, 12, 5.5], [10.5, 14, 10.5], "#c"), el([4, 2, 4], [12, 3, 12], "#s")]
-TEX = {"c": "directorsystem:block/camera", "s": "directorsystem:block/steel", "g": "directorsystem:block/lens", "v": "directorsystem:block/viewfinder"}
+def crane_elements():   # the base of the crane camera: three legs, a spreader frame and three swivel castors with red wheels; the rest is drawn live
+    pts = [(8, 12.3), (4.3, 5.85), (11.7, 5.85)]
+    feet = [(8, 15.2), (1.8, 4.4), (14.2, 4.4)]
+    out = [el([x - 0.6, 3, z - 0.6], [x + 0.6, 16, z + 0.6], "#c") for x, z in pts]
+    out += [el([4.3, 2.6, 5.4], [11.7, 3.4, 6.3], "#s"), el([7.6, 2.6, 6.3], [8.4, 3.4, 12.3], "#s")]
+    for (x, z), (fx, fz) in zip(pts, feet):
+        out.append(el([min(x, fx) - 0.5, 1.6, min(z, fz) - 0.5], [max(x, fx) + 0.5, 2.4, max(z, fz) + 0.5], "#s"))
+        out.append(el([fx - 1, 0, fz - 1], [fx + 1, 1.6, fz + 1], "#w"))
+        out.append(el([fx - 0.4, 1.6, fz - 0.4], [fx + 0.4, 2.8, fz + 0.4], "#s"))
+        out.append(el([fx + 1, 0.3, fz - 0.3], [fx + 1.6, 1.2, fz + 0.3], "#c"))   # the brake
+    return out
+TEX = {"w": "directorsystem:block/wheel", "c": "directorsystem:block/camera", "s": "directorsystem:block/steel", "g": "directorsystem:block/lens", "v": "directorsystem:block/viewfinder"}
 def model(els, tally="off"):
     return {"parent": "minecraft:block/block", "textures": {**TEX, "lamp": f"directorsystem:block/lamp_{tally}", "particle": "directorsystem:block/camera"}, "elements": els}
 for t in ("off", "pvw", "pgm"):
@@ -208,7 +219,10 @@ for kind, base in (("tripod", tripod_elements()), ("slider", slider_elements()),
 json.dump(model(tripod_elements() + head_elements()), open(p("models/item/camera.json"), "w"), indent=1)
 json.dump(model([e for e in slider_elements()] + [{**e, "from": [e["from"][0], e["from"][1] - 4, e["from"][2]], "to": [e["to"][0], e["to"][1] - 4, e["to"][2]]} for e in head_elements() if "rotation" not in e]), open(p("models/item/slider_camera.json"), "w"), indent=1)
 json.dump(model(jib_elements() + head_elements()), open(p("models/item/jib_camera.json"), "w"), indent=1)
-for block, kind in (("camera", "tripod"), ("slider_camera", "slider"), ("jib_camera", "jib")):
+json.dump(model(crane_elements()), open(p("models/block/crane_base.json"), "w"), indent=1)
+json.dump(model(crane_elements() + [el([7.4, 16, -12], [8.6, 17.2, 24], "#s"), el([7, 15, -13], [9, 17, -11], "#c")]), open(p("models/item/crane_camera.json"), "w"), indent=1)
+im = Image.new("RGBA", (16, 16), (196, 30, 36, 255)); d_ = ImageDraw.Draw(im); d_.rectangle([0, 0, 15, 15], outline=(120, 14, 18)); d_.rectangle([6, 6, 9, 9], fill=(60, 60, 66)); save("textures/block/wheel.png", im)
+for block, kind in (("camera", "tripod"), ("slider_camera", "slider"), ("jib_camera", "jib"), ("crane_camera", "crane")):
     json.dump({"variants": {f"facing={fc},tally={t}": {"model": f"directorsystem:block/{kind}_base", "y": rot_ if False else ((i + 0) % 4) * 90} for i, fc in enumerate(FAC) for t in ("off", "pvw", "pgm")}}, open(p(f"blockstates/{block}.json"), "w"), indent=1)
 
 # ---------------------------------------------------------------- microphones and headphones

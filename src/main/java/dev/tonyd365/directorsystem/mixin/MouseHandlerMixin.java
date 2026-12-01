@@ -18,6 +18,10 @@ public class MouseHandlerMixin {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void directorsystem$scroll(long window, double xOffset, double yOffset, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
+        if (window == mc.getWindow().getWindow() && dev.tonyd365.directorsystem.client.Cranes.scroll(mc, yOffset)) {
+            ci.cancel();
+            return;
+        }
         if (window != mc.getWindow().getWindow() || mc.screen != null || yOffset == 0 || DeskHud.hover == null || DeskHud.hoverEntity == null || !DeskHud.hoverEntity.scrollable(DeskHud.hover)
                 || !(mc.hitResult instanceof BlockHitResult hit)) {
             return;

@@ -118,6 +118,12 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         return mix > 0 ? 1F - (float) mix / mixLen : tbar;
     }
 
+    /** Whether the camera on this input is a crane: its arm is swung by a person, not by the desk. */
+    public boolean isCrane(int slot) {
+        BlockPos p = camPos(slot);
+        return p != null && level != null && level.getBlockState(p).getBlock() instanceof CameraBlock cb && cb.kind == CameraKind.CRANE;
+    }
+
     public BlockPos camPos(int slot) {
         return slot >= 0 && slot < SLOTS ? cams[slot] : null;
     }
