@@ -55,7 +55,7 @@ public class CcuBlockEntity extends BlockEntity implements ConsoleEntity {
 
     @Override
     public boolean holdable(Panel.Control c) {
-        return c.id().equals("stick") || c.id().equals("zoom") || c.id().equals("track");
+        return c.id().equals("stick") || c.id().equals("zoom") || c.id().equals("track") || c.id().equals("mic.level");
     }
 
     @Override

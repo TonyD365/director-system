@@ -23,7 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ConsolePartBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 14);
-    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 56, 3));
+    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 56, 3)), COLLISION = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 32, 3));
     private final Panel panel;
 
     public ConsolePartBlock(Properties properties, Panel panel) {
@@ -40,6 +40,12 @@ public class ConsolePartBlock extends Block {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return panel.tall && state.getValue(PART) / panel.cols == 0 ? TALL : DECK;
+    }
+
+    /** The monitor is solid only up to two blocks (taller collision shapes misbehave); you can still click it. */
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return COLLISION;
     }
 
     @Override

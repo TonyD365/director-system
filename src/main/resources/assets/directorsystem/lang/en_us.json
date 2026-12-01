@@ -24,5 +24,18 @@
   "message.directorsystem.remote.ccu": "Camera control unit linked to the desk",
   "item.directorsystem.handheld_camera": "Handheld Camera",
   "message.directorsystem.handheld.paired": "You are camera %s: keep the camera in a hand and its lamp shows your tally",
-  "message.directorsystem.handheld.released": "Handheld camera released"
+  "message.directorsystem.handheld.released": "Handheld camera released",
+  "block.directorsystem.shotgun_microphone": "Shotgun Microphone",
+  "block.directorsystem.boom_microphone": "Boom Microphone",
+  "block.directorsystem.lavalier_microphone": "Lavalier Microphone",
+  "item.directorsystem.director_headphones": "Director Headphones",
+  "message.directorsystem.headphones.bound": "Headphones bound to this desk: wear them to hear its program sound",
+  "message.directorsystem.headphones.pvw": "Headphones monitor the preview",
+  "message.directorsystem.headphones.pgm": "Headphones monitor the program",
+  "message.directorsystem.screen.muted": "Screen muted",
+  "message.directorsystem.screen.sound": "Screen plays the program sound",
+  "message.directorsystem.mic.selected": "Camera selected: now use the remote on a microphone",
+  "message.directorsystem.mic.bound": "Microphone bound to the camera",
+  "message.directorsystem.mic.released": "Microphone released",
+  "message.directorsystem.mic.nocamera": "Sneak-use the remote on a camera first"
 }

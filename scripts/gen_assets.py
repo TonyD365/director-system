@@ -106,9 +106,11 @@ desk.plate(408, 128, 158, 122, "MONITORING")
 desk.extras.append(("onair", 414, 148, 146, 24))
 desk.extras.append(("lcd", 414, 176, 146, 30))
 desk.label(414, 210, 146, 10, "AUDIENCE SCREENS", "title")
-desk.ctl("screen.0", "button", 414, 222, 46, 24, "Audience screens show the program", "PGM", "pgm")
-desk.ctl("screen.1", "button", 464, 222, 46, 24, "Audience screens show the preview camera", "PVW", "pvw")
-desk.ctl("screen.2", "button", 514, 222, 46, 24, "Audience screens show all cameras", "ALL", "src")
+desk.ctl("screen.0", "button", 414, 222, 32, 24, "Audience screens show the program", "PGM", "pgm")
+desk.ctl("screen.1", "button", 450, 222, 32, 24, "Audience screens show the preview camera", "PVW", "pvw")
+desk.ctl("screen.2", "button", 486, 222, 32, 24, "Audience screens show all cameras", "ALL", "src")
+desk.ctl("vol.down", "button", 524, 222, 18, 24, "Audience screen speakers quieter", "-", "trans")
+desk.ctl("vol.up", "button", 544, 222, 18, 24, "Audience screen speakers louder", "+", "trans")
 desk.extras.append(("timer", 650, 64, 226, 46))
 desk.plate(572, 128, 60, 122, "T-BAR")
 desk.plate(640, 128, 248, 122, "CUE LIST (ON-AIR GRAPHICS)")
@@ -121,9 +123,9 @@ desk.ctl("cue.go", "button", 826, 146, 56, 62, "GO: take the selected cue on air
 desk.ctl("cue.clear", "button", 826, 216, 56, 24, "Clear: all graphics off", "CLEAR", "ftb")
 desk.ctl("tbar", "fader", 594, 146, 16, 98, "T-bar: mix preview onto program (top = done)")
 
-ccu = Layout("ccu", 3, 2, 1)
-ccu.plate(8, 30, 368, 52, "CAMERA CONTROL UNIT")
-ccu.extras.append(("lcd", 16, 40, 352, 38))
+ccu = Layout("ccu", 4, 2, 1)
+ccu.plate(8, 30, 496, 52, "CAMERA CONTROL UNIT")
+ccu.extras.append(("lcd", 16, 40, 480, 38))
 ccu.plate(8, 90, 368, 64, "CAMERA SELECT")
 for i in range(16):
     ccu.ctl(f"sel.{i}", "button", 16 + 44 * (i % 8), 100 + 26 * (i // 8), 40, 22, f"Control camera {i+1}", str(i + 1), "sel")
@@ -140,6 +142,11 @@ for i in range(8):
     ccu.ctl(f"preset.{i}", "button", 246 + 32 * (i % 4), 194 + 22 * (i // 4), 28, 20, f"Preset {i+1}: recall (or store when STORE is armed)", f"P{i+1}", "preset")
 ccu.ctl("store", "button", 246, 238, 60, 12, "Arm STORE, then press a preset to save this camera's position", "STORE", "store")
 ccu.ctl("home", "button", 312, 238, 60, 12, "Send this camera to its centre position", "HOME", "trans")
+ccu.plate(384, 90, 120, 162, "AUDIO")
+ccu.ctl("mic.builtin", "button", 392, 108, 104, 28, "Built-in microphone of this camera on / off (the slider has none)", "BUILT-IN MIC", "on")
+ccu.ctl("mic.ext", "button", 392, 142, 104, 28, "External microphones bound to this camera on / off", "EXT MICS", "on")
+ccu.label(392, 178, 40, 10, "LEVEL", "title")
+ccu.ctl("mic.level", "fader", 436, 192, 16, 52, "Microphone level of this camera (top = loud)")
 
 for L in (desk, ccu):
     json.dump({"width": L.w, "height": L.h,
@@ -203,6 +210,20 @@ json.dump(model([e for e in slider_elements()] + [{**e, "from": [e["from"][0], e
 json.dump(model(jib_elements() + head_elements()), open(p("models/item/jib_camera.json"), "w"), indent=1)
 for block, kind in (("camera", "tripod"), ("slider_camera", "slider"), ("jib_camera", "jib")):
     json.dump({"variants": {f"facing={fc},tally={t}": {"model": f"directorsystem:block/{kind}_base", "y": rot_ if False else ((i + 0) % 4) * 90} for i, fc in enumerate(FAC) for t in ("off", "pvw", "pgm")}}, open(p(f"blockstates/{block}.json"), "w"), indent=1)
+
+# ---------------------------------------------------------------- microphones and headphones
+def mic_model(els): return model(els)
+shotgun = [el([4, 0, 4], [12, 1, 12], "#s"), el([7.5, 1, 7.5], [8.5, 12, 8.5], "#s"), el([7.2, 11.5, 1], [8.8, 13, 15], "#c"), el([6.8, 11.2, 0], [9.2, 13.4, 4], "#v"), el([7.6, 13, 6], [8.4, 14, 8], "#s")]
+boom = [el([3, 0, 3], [13, 1, 13], "#s"), el([7.5, 1, 7.5], [8.5, 15, 8.5], "#s"), el([7.5, 14.5, 2], [8.5, 15.5, 14], "#s"), el([6.5, 12.5, 0.5], [9.5, 15.5, 4.5], "#c"), el([7, 13.5, 0], [9, 14.5, 0.6], "#v")]
+lav = [el([6, 0, 6], [10, 1, 10], "#s"), el([7.8, 1, 7.8], [8.2, 8, 8.2], "#c"), el([7.3, 8, 7.3], [8.7, 9.6, 8.7], "#s")]
+for name, els in (("shotgun_microphone", shotgun), ("boom_microphone", boom), ("lavalier_microphone", lav)):
+    json.dump(model(els), open(p(f"models/block/{name}.json"), "w"), indent=1)
+    json.dump({"variants": {"": {"model": f"directorsystem:block/{name}"}}}, open(p(f"blockstates/{name}.json"), "w"), indent=1)
+    json.dump({"parent": f"directorsystem:block/{name}"}, open(p(f"models/item/{name}.json"), "w"))
+im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+d.arc([2, 1, 13, 12], 180, 360, fill=(70, 74, 84), width=2); d.rectangle([1, 6, 4, 12], fill=(38, 40, 46), outline=(20, 20, 24)); d.rectangle([11, 6, 14, 12], fill=(38, 40, 46), outline=(20, 20, 24))
+d.rectangle([2, 8, 3, 10], fill=ORANGE); save("textures/item/director_headphones.png", im)
+json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "directorsystem:item/director_headphones"}}, open(p("models/item/director_headphones.json"), "w"))
 
 # ---------------------------------------------------------------- audience / multiview screens
 screen = {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "f": "directorsystem:block/screen_front", "particle": "directorsystem:block/desk_body"},

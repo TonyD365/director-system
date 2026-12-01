@@ -40,6 +40,8 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     public final String[] text = {"Alex Chen", "Reporter, Stage 1", "LIVE", "Tonight on the Minecraft stage", "Welcome to the show  ***  Live from the theatre  ***  Stay tuned"};
     /** What the audience screens show: 0 program, 1 preview camera, 2 all cameras. */
     public int screenSrc;
+    /** How loud the audience screens play the program sound (0..1). */
+    public float speakerLevel = 0.8F;
     // camera rigs: pan and tilt in degrees from where the camera faces, zoom and track 0..1, and where they are heading
     public final float[] pan = new float[SLOTS], tilt = new float[SLOTS], zoom = new float[SLOTS], track = new float[SLOTS];
     public final float[] tPan = new float[SLOTS], tTilt = new float[SLOTS], tZoom = new float[SLOTS], tTrack = new float[SLOTS];
@@ -51,6 +53,9 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     public int cueSel, cueOn = -1;
     /** Game time the program went on air (-1 while off air), for the on-air clock. */
     public long airSince = -1;
+    /** Audio per input: the built-in microphone on or off, the bound external microphones on or off, and the level 0..1. */
+    public final boolean[] micOn = new boolean[SLOTS], extOn = new boolean[SLOTS];
+    public final float[] micLevel = new float[SLOTS];
     public int ctrlSel, speed = 1;
     public boolean storeArmed;
     private int age;
@@ -59,6 +64,9 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         super(DirectorSystem.DESK_BE, pos, state);
         Arrays.fill(track, 0.5F);
         Arrays.fill(tTrack, 0.5F);
+        Arrays.fill(micOn, true);
+        Arrays.fill(extOn, true);
+        Arrays.fill(micLevel, 0.8F);
         String[][] demo = {{"Alex Chen", "Reporter, Stage 1", "Tonight", "Welcome to the show"}, {"Sam Rivera", "Director of Lighting", "Behind the scenes", "Lights by the lighting crew"},
                 {"Jo Park", "Sound Designer", "The sound of the stage", "Sound by the audio team"}};
         for (int i = 0; i < CUES; i++) {
@@ -176,6 +184,11 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         changed();
     }
 
+    public void setSpeakerLevel(float v) {
+        speakerLevel = Math.max(0, Math.min(1, v));
+        changed();
+    }
+
     public void setScreenSource(int src) {
         screenSrc = src;
         changed();
@@ -200,6 +213,21 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             text[id] = value.length() > 120 ? value.substring(0, 120) : value;
             changed();
         }
+    }
+
+    // ---- audio (set on a camera control unit) ----
+
+    public void setMic(int slot, Boolean builtIn, Boolean ext, float level) {
+        if (builtIn != null) {
+            micOn[slot] = builtIn;
+        }
+        if (ext != null) {
+            extOn[slot] = ext;
+        }
+        if (!Float.isNaN(level)) {
+            micLevel[slot] = Math.max(0, Math.min(1, level));
+        }
+        changed();
     }
 
     // ---- cue list ----
@@ -497,6 +525,12 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         tag.putInt("speed", speed);
         tag.putBoolean("storeArmed", storeArmed);
         tag.putInt("screenSrc", screenSrc);
+        tag.putFloat("speakerLevel", speakerLevel);
+        putFloats(tag, "micLevel", micLevel);
+        for (int i = 0; i < SLOTS; i++) {
+            tag.putBoolean("micOn" + i, micOn[i]);
+            tag.putBoolean("extOn" + i, extOn[i]);
+        }
         tag.putInt("cueSel", cueSel);
         tag.putInt("cueOn", cueOn);
         tag.putLong("airSince", airSince);
@@ -550,6 +584,12 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         speed = Math.max(0, Math.min(2, tag.contains("speed") ? tag.getInt("speed") : 1));
         storeArmed = tag.getBoolean("storeArmed");
         screenSrc = tag.getInt("screenSrc");
+        speakerLevel = tag.contains("speakerLevel") ? tag.getFloat("speakerLevel") : 0.8F;
+        getFloats(tag, "micLevel", micLevel);
+        for (int i = 0; i < SLOTS; i++) {
+            micOn[i] = !tag.contains("micOn" + i) || tag.getBoolean("micOn" + i);
+            extOn[i] = !tag.contains("extOn" + i) || tag.getBoolean("extOn" + i);
+        }
         cueSel = Math.floorMod(tag.getInt("cueSel"), CUES);
         cueOn = tag.contains("cueOn") ? tag.getInt("cueOn") : -1;
         airSince = tag.contains("airSince") ? tag.getLong("airSince") : -1;

@@ -55,6 +55,14 @@ There is no cable between a camera and the desk: they are paired over the air wi
 
 ![Slider camera, jib camera, studio cameras, audience screen and multiview screen](docs/images/rigs.png)
 
+## Sound
+
+- **Microphones.** The studio camera on a tripod, the jib and the handheld camera have a **shotgun microphone** built in (you can see it on top of the camera); the **slider camera has none**. External microphones (**Shotgun**, **Boom**, **Lavalier**: they hear 24, 16 and 6 blocks; a built-in mic hears 12) are placed in the world and **bound to a camera**: sneak + right-click the camera with a Pairing Remote, then right-click the microphone with it (again to release).
+- **Camera control unit, AUDIO section:** built-in mic on/off, external mics on/off and a level fader, per camera.
+- **Program sound.** Every sound Minecraft plays near the microphones of the camera on program is played again at the **audience screens** linked to the desk (ordinary Minecraft sound, positional, about 16 blocks at full level; **VOL -/+** on the desk sets the level, right-click a screen with an empty hand to mute it) and in the **Director Headphones**. During a mix the preview camera's microphones join once the mix is past halfway.
+- **Director Headphones:** right-click a desk to bind them, wear them on the head: you hear the program sound of that desk **anywhere in the dimension**. Right-click in the air to switch to the preview (PVW) monitor and back.
+- **Limits:** only Minecraft's own sounds are picked up (not Simple Voice Chat voices), and the HTTP output for OBS carries **no sound**: capture the game's audio in OBS (application / game audio capture). Sound over HTTP would need the game's mixed output, which Minecraft does not give to mods.
+
 ## Install
 
 1. Minecraft **1.20.1** with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
@@ -100,7 +108,7 @@ The layouts follow real gear: a switcher with program and preview buses, a T-bar
 
 ## Build
 
-`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (42 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
+`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (50 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
 
 ## License
 

@@ -85,6 +85,30 @@ public class RemoteItem extends Item {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (state.getBlock() instanceof MicrophoneBlock) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof MicrophoneBlockEntity mic) {
+                var tag = stack.getTag();
+                if (mic.camera != null) {
+                    mic.camera = null;
+                    mic.setChanged();
+                    player.displayClientMessage(Component.translatable("message.directorsystem.mic.released"), true);
+                } else if (tag == null || !tag.contains("mic_cam")) {
+                    player.displayClientMessage(Component.translatable("message.directorsystem.mic.nocamera"), true);
+                } else {
+                    mic.camera = BlockPos.of(tag.getLong("mic_cam"));
+                    mic.setChanged();
+                    player.displayClientMessage(Component.translatable("message.directorsystem.mic.bound"), true);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (state.getBlock() instanceof CameraBlock && player.isShiftKeyDown()) {
+            if (!level.isClientSide) {
+                stack.getOrCreateTag().putLong("mic_cam", pos.asLong());
+                player.displayClientMessage(Component.translatable("message.directorsystem.mic.selected"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (state.getBlock() instanceof CameraBlock) {
             if (!level.isClientSide) {
                 var tag = stack.getTag();

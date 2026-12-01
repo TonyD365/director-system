@@ -33,7 +33,7 @@ import java.util.function.BiFunction;
  */
 public class ConsoleBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 56, 3));
+    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 56, 3)), COLLISION = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 32, 3));
 
     public final Panel panel;
     private final BiFunction<BlockPos, BlockState, BlockEntity> factory;
@@ -75,6 +75,12 @@ public class ConsoleBlock extends BaseEntityBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return panel.tall ? TALL : DECK;
+    }
+
+    /** The monitor is solid only up to two blocks (taller collision shapes misbehave); you can still click it. */
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return COLLISION;
     }
 
     @Override

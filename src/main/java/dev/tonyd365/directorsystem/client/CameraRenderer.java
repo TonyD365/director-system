@@ -92,6 +92,9 @@ public class CameraRenderer implements BlockEntityRenderer<CameraBlockEntity> {
         ps.translate(rig.pivot.x - ox, rig.pivot.y - oy, rig.pivot.z - oz);
         ps.mulPose(Axis.YP.rotationDegrees(180 - rig.yaw));
         ps.mulPose(Axis.XP.rotationDegrees(-rig.pitch));
+        if (cb.kind.builtInMic) {
+            drawMic(ps, buffers, light);
+        }
         ps.translate(-0.5, -12.0 / 16, -0.5);
         BakedModel model = ((FabricBakedModelManager) mc.getModelManager()).getModel(HEADS[state.getValue(CameraBlock.TALLY).ordinal()]);
         if (model != null) {
@@ -102,6 +105,13 @@ public class CameraRenderer implements BlockEntityRenderer<CameraBlockEntity> {
 
 
     /** An axis-aligned box in the current frame, textured with the whole of the bound texture on every face. */
+    /** The shotgun microphone on top of a camera that has one, in the head's frame (units are blocks, the origin is the head's pivot). */
+    static void drawMic(PoseStack ps, MultiBufferSource buffers, int light) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(STEEL));
+        box(ps, vc, -0.03, 0.34, -0.46, 0.03, 0.40, 0.10, light);
+        box(ps, buffers.getBuffer(RenderType.entityCutout(BODY)), -0.05, 0.325, -0.56, 0.05, 0.415, -0.40, light);
+    }
+
     private static void box(PoseStack ps, VertexConsumer vc, double x1, double y1, double z1, double x2, double y2, double z2, int light) {
         Matrix4f m = ps.last().pose();
         Matrix3f n = ps.last().normal();

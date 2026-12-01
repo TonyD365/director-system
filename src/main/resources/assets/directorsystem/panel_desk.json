@@ -601,7 +601,7 @@
    "kind": "button",
    "x": 414,
    "y": 222,
-   "w": 46,
+   "w": 32,
    "h": 24,
    "hint": "Audience screens show the program",
    "text": "PGM",
@@ -610,9 +610,9 @@
   {
    "id": "screen.1",
    "kind": "button",
-   "x": 464,
+   "x": 450,
    "y": 222,
-   "w": 46,
+   "w": 32,
    "h": 24,
    "hint": "Audience screens show the preview camera",
    "text": "PVW",
@@ -621,13 +621,35 @@
   {
    "id": "screen.2",
    "kind": "button",
-   "x": 514,
+   "x": 486,
    "y": 222,
-   "w": 46,
+   "w": 32,
    "h": 24,
    "hint": "Audience screens show all cameras",
    "text": "ALL",
    "style": "src"
+  },
+  {
+   "id": "vol.down",
+   "kind": "button",
+   "x": 524,
+   "y": 222,
+   "w": 18,
+   "h": 24,
+   "hint": "Audience screen speakers quieter",
+   "text": "-",
+   "style": "trans"
+  },
+  {
+   "id": "vol.up",
+   "kind": "button",
+   "x": 544,
+   "y": 222,
+   "w": 18,
+   "h": 24,
+   "hint": "Audience screen speakers louder",
+   "text": "+",
+   "style": "trans"
   },
   {
    "id": "cue.0",

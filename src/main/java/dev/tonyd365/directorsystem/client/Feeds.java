@@ -140,6 +140,10 @@ public final class Feeds {
 
     public static void tick(Minecraft mc) {
         now++;
+        // a camera must never stay the player's view
+        if (marker != null && mc.player != null && mc.getCameraEntity() == marker) {
+            mc.setCameraEntity(mc.player);
+        }
         if (mc.level == null || mc.player == null || skip) {
             return;
         }
@@ -253,6 +257,9 @@ public final class Feeds {
         marker.yRotO = yaw;
         marker.xRotO = pitch;
         Entity prev = mc.getCameraEntity();
+        if (prev == marker || prev == null) {
+            prev = mc.player;
+        }
         int fov = mc.options.fov().get();
         boolean hand = true;
         boolean hideGui = mc.options.hideGui;

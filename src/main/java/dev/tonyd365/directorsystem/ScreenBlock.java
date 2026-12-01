@@ -49,6 +49,20 @@ public class ScreenBlock extends BaseEntityBlock {
     }
 
     @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                    net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (player.getItemInHand(hand).getItem() instanceof RemoteItem || !(level.getBlockEntity(pos) instanceof ScreenBlockEntity se)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            se.muted = !se.muted;
+            se.setChanged();
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(se.muted ? "message.directorsystem.screen.muted" : "message.directorsystem.screen.sound"), true);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }

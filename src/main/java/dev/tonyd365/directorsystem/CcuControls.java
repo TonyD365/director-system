@@ -38,6 +38,13 @@ public final class CcuControls {
                 d.rig(s, Float.NaN, Float.NaN, Float.NaN, Float.NaN);
             }
             case "home" -> d.home(s);
+            case "mic" -> {
+                switch (id[1]) {
+                    case "builtin" -> d.setMic(s, !d.micOn[s], null, Float.NaN);
+                    case "ext" -> d.setMic(s, null, !d.extOn[s], Float.NaN);
+                    default -> d.setMic(s, null, null, (float) along(c, p));
+                }
+            }
             case "zoom" -> d.rig(s, Float.NaN, Float.NaN, (float) along(c, p), Float.NaN);
             case "track" -> d.rig(s, Float.NaN, Float.NaN, Float.NaN, (float) along(c, p));
             default -> { }
@@ -63,7 +70,7 @@ public final class CcuControls {
                     d.rig(s, d.pan[s] + (float) (dx * 6), d.tilt[s] + (float) (-dy * 4), Float.NaN, Float.NaN);
                 }
             }
-            case "zoom", "track" -> press(u, c, p);
+            case "zoom", "track", "mic.level" -> press(u, c, p);
             default -> { }
         }
     }
@@ -77,6 +84,7 @@ public final class CcuControls {
         switch (c.id()) {
             case "zoom", "stick" -> d.rig(s, Float.NaN, Float.NaN, d.zoom[s] + dir * 0.05F, Float.NaN);
             case "track" -> d.rig(s, Float.NaN, Float.NaN, Float.NaN, d.track[s] + dir * 0.05F);
+            case "mic.level" -> d.setMic(s, null, null, d.micLevel[s] + dir * 0.1F);
             default -> {
                 return false;
             }
@@ -95,6 +103,7 @@ public final class CcuControls {
             case "stick", "zoom", "track" -> "camera " + (s + 1) + ": pan " + Math.round(d.pan[s]) + ", tilt " + Math.round(d.tilt[s]) + ", zoom " + Math.round(d.zoom[s] * 100) + "%, track " + Math.round(d.track[s] * 100) + "%";
             case "preset" -> d.hasPreset[s][Integer.parseInt(c.id().substring(7))] ? "saved" : "empty";
             case "store" -> d.storeArmed ? "armed" : "off";
+            case "mic" -> "camera " + (s + 1) + ": built-in " + (d.micOn[s] ? "on" : "off") + ", external " + (d.extOn[s] ? "on" : "off") + ", level " + Math.round(d.micLevel[s] * 100) + "%";
             case "speed" -> "now " + new String[] {"slow", "medium", "fast"}[d.speed];
             default -> "";
         };

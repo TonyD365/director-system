@@ -37,7 +37,7 @@ public final class Panel {
 
     public static final int PX = 128;
     public static final Panel DESK = new Panel("desk", 7, 2, 3, true);
-    public static final Panel CCU = new Panel("ccu", 3, 2, 1, false);
+    public static final Panel CCU = new Panel("ccu", 4, 2, 1, false);
 
     public final String name;
     public final int cols, rows, mainCol;

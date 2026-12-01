@@ -75,6 +75,7 @@ public class CcuRenderer implements BlockEntityRenderer<CcuBlockEntity> {
                 case "speed" -> Integer.parseInt(id[1]) == d.speed ? ConsoleGfx.GREEN : -1;
                 case "preset" -> d.hasPreset[d.ctrlSel][Integer.parseInt(id[1])] ? ConsoleGfx.BLUE : -1;
                 case "store" -> d.storeArmed ? ConsoleGfx.ORANGE : -1;
+                case "mic" -> id[1].equals("builtin") ? (d.micOn[d.ctrlSel] ? ConsoleGfx.GREEN : -1) : id[1].equals("ext") ? (d.extOn[d.ctrlSel] ? ConsoleGfx.GREEN : -1) : -1;
                 default -> -1;
             };
         });
@@ -87,9 +88,10 @@ public class CcuRenderer implements BlockEntityRenderer<CcuBlockEntity> {
             int s = d.ctrlSel;
             ConsoleGfx.handle(g, panel.byId("zoom"), d.zoom[s], 12, 3.5);
             ConsoleGfx.handle(g, panel.byId("track"), d.track[s], 12, 3.5);
+            ConsoleGfx.handle(g, panel.byId("mic.level"), d.micLevel[s], 10, 3.5);
             ConsoleGfx.stick(g, panel.byId("stick"), defl[0] * 26, defl[1] * 22);
             g.text("CAM " + (s + 1) + "  " + kind, lcd.x() + 8, lcd.y() + 4, top, 2.2, 0xFFFFC080);
-            g.text("PAN " + Math.round(d.pan[s]) + "   TILT " + Math.round(d.tilt[s]) + "   ZOOM " + Math.round(d.zoom[s] * 100) + "%   TRACK " + Math.round(d.track[s] * 100) + "%",
+            g.text("PAN " + Math.round(d.pan[s]) + "   TILT " + Math.round(d.tilt[s]) + "   ZOOM " + Math.round(d.zoom[s] * 100) + "%   TRACK " + Math.round(d.track[s] * 100) + "%   MIC " + (d.micOn[s] ? "IN" : "-") + "/" + (d.extOn[s] ? "EXT" : "-") + " " + Math.round(d.micLevel[s] * 100) + "%",
                     lcd.x() + 8, lcd.y() + 24, top, 1.5, 0xFF9EE8B8);
         }
     }

@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Which desk an audience screen shows. */
 public class ScreenBlockEntity extends BlockEntity {
     public BlockPos desk;
+    /** A muted screen does not play the program sound. */
+    public boolean muted;
 
     public ScreenBlockEntity(BlockPos pos, BlockState state) {
         super(DirectorSystem.SCREEN_BE, pos, state);
@@ -27,11 +29,13 @@ public class ScreenBlockEntity extends BlockEntity {
         if (desk != null) {
             tag.putLong("desk", desk.asLong());
         }
+        tag.putBoolean("muted", muted);
     }
 
     @Override
     public void load(CompoundTag tag) {
         desk = tag.contains("desk") ? BlockPos.of(tag.getLong("desk")) : null;
+        muted = tag.getBoolean("muted");
     }
 
     @Override

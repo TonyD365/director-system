@@ -62,6 +62,7 @@ public class ShoulderCameraLayer extends RenderLayer<AbstractClientPlayer, Playe
         // model space here is y down and x mirrored; the right arm is at -x
         ps.translate(arm == HumanoidArm.RIGHT ? -0.40F : 0.40F, -0.02F, -0.02F);
         ps.scale(-0.45F, -0.45F, 0.45F);
+        CameraRenderer.drawMic(ps, buffers, light);
         ps.translate(-0.5, -0.75, -0.5);
         Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(ps.last(), buffers.getBuffer(RenderType.cutout()), null, model, 1, 1, 1, light, OverlayTexture.NO_OVERLAY);
         ps.popPose();

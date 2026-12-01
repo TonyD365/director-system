@@ -350,6 +350,43 @@ final class SelfTest {
                 player.setItemInHand(InteractionHand.MAIN_HAND, st);
                 look(level, 0.5, y, 3.4, -4.0, y + 1.2, -6.0);
             });
+            case 336 -> server.execute(() -> {
+                var d = desk(level);
+                var bell = net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value();
+                d.setPgm(8);
+                int before = AudioRelay.relayed;
+                check("audio: camera 9 (tripod) has a built-in microphone", AudioRelay.sources(d, 8).size() == 1);
+                level.playSound(null, 1.5, y + 1, -5.0, bell, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                int screens = AudioRelay.relayed - before;
+                check("audio: a sound near the camera on program is played at the audience screens (" + screens + " speakers)", screens == 6);
+                before = AudioRelay.relayed;
+                level.playSound(null, 40.5, y + 1, 30.0, bell, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                check("audio: a sound far from every microphone is not relayed", AudioRelay.relayed == before);
+                d.setPgm(14);
+                check("audio: camera 15 (slider) has no built-in microphone, only its bound external mic", AudioRelay.sources(d, 14).size() == 1 && AudioRelay.sources(d, 14).get(0).what().equals("shotgun"));
+                before = AudioRelay.relayed;
+                level.playSound(null, 0.5, y + 1, -8.0, bell, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                check("audio: the external microphone bound to the slider camera carries its sound", AudioRelay.relayed - before == 6);
+                d.setMic(14, null, false, Float.NaN);
+                check("audio: external microphones muted on the camera: no sources", AudioRelay.sources(d, 14).isEmpty());
+                d.setMic(14, null, true, Float.NaN);
+                var player = level.getServer().getPlayerList().getPlayers().get(0);
+                var phones = new ItemStack(DirectorSystem.HEADPHONES);
+                phones.getOrCreateTag().putLong("desk", main.asLong());
+                player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, phones);
+                before = AudioRelay.relayed;
+                level.playSound(null, 0.5, y + 1, -8.0, bell, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                check("audio: director headphones bound to the desk hear the program too (" + (AudioRelay.relayed - before) + " targets)", AudioRelay.relayed - before == 7);
+                phones.getOrCreateTag().putBoolean("pvw", true);
+                d.setPvw(8);
+                d.fadeToBlack();
+                before = AudioRelay.relayed;
+                level.playSound(null, 1.5, y + 1, -5.0, bell, net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+                check("audio: headphones set to preview hear the preview camera (" + (AudioRelay.relayed - before) + " targets)", AudioRelay.relayed - before == 1);
+                player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+                d.setPgm(7);
+                d.setPvw(6);
+            });
             case 360 -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
             case 396 -> shot(mc, "6-handheld");
             case 399 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
@@ -416,6 +453,11 @@ final class SelfTest {
                 }
             }
         }
+        // an external shotgun microphone bound to the slider camera (camera 15)
+        BlockPos micPos = new BlockPos(3, y, -8);
+        level.setBlockAndUpdate(micPos, DirectorSystem.SHOTGUN_MIC.defaultBlockState());
+        ((MicrophoneBlockEntity) level.getBlockEntity(micPos)).camera = cams[14];
+        AudioRelay.MICS.add((MicrophoneBlockEntity) level.getBlockEntity(micPos));
         // a red block 3 in front of camera 8 and a blue one in front of camera 9: each camera's picture must show its own view
         for (int h = 0; h < 2; h++) {
             level.setBlockAndUpdate(new BlockPos(-1, y + h, -3), Blocks.RED_WOOL.defaultBlockState());
