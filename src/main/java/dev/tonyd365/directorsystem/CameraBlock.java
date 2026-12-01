@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class CameraBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Tally> TALLY = EnumProperty.create("tally", Tally.class);
-    private static final VoxelShape TRIPOD = Block.box(3, 0, 3, 13, 16, 13), RAIL = Block.box(0, 0, 4, 16, 6, 12), JIB = Block.box(2, 0, 2, 14, 14, 14);
+    private static final VoxelShape TRIPOD = Block.box(3, 0, 3, 13, 16, 13), RAIL = Block.box(0, 0, 4, 16, 6, 12), JIB = Block.box(2, 0, 2, 14, 14, 14), CRANE = Block.box(2, 0, 2, 14, 16, 14);
     public final CameraKind kind;
 
     public CameraBlock(Properties properties, CameraKind kind) {
@@ -46,7 +46,15 @@ public class CameraBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return kind == CameraKind.SLIDER ? RAIL : kind == CameraKind.JIB ? JIB : TRIPOD;
+        return kind == CameraKind.SLIDER ? RAIL : kind == CameraKind.JIB ? JIB : kind == CameraKind.CRANE ? CRANE : TRIPOD;
+    }
+
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide || kind != CameraKind.CRANE) {
+            return null;
+        }
+        return createTickerHelper(type, DirectorSystem.CAMERA_BE, (lvl, pos, st, be) -> be.serverTick());
     }
 
     @Override

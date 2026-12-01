@@ -1,6 +1,7 @@
 package dev.tonyd365.directorsystem.client;
 
 import dev.tonyd365.directorsystem.CameraKind;
+import dev.tonyd365.directorsystem.CraneGeom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
@@ -21,17 +22,29 @@ public final class CameraRig {
     public final Vec3 lens;
 
     private CameraRig(Vec3 pivot, Vec3 boomPivot, float yaw, float pitch, float boomYaw, float boomUp) {
+        this(pivot, boomPivot, yaw, pitch, boomYaw, boomUp, 1F);
+    }
+
+    private CameraRig(Vec3 pivot, Vec3 boomPivot, float yaw, float pitch, float boomYaw, float boomUp, float scale) {
         this.pivot = pivot;
         this.boomPivot = boomPivot;
         this.yaw = yaw;
         this.pitch = pitch;
         this.boomYaw = boomYaw;
         this.boomUp = boomUp;
-        Vector3f v = new Quaternionf().rotationY((float) Math.toRadians(180 - yaw)).rotateX((float) Math.toRadians(-pitch)).transform(new Vector3f(0, 0.19F, -0.95F));
+        Vector3f v = new Quaternionf().rotationY((float) Math.toRadians(180 - yaw)).rotateX((float) Math.toRadians(-pitch)).transform(new Vector3f(0, 0.19F * scale, -0.95F * scale));
         this.lens = pivot.add(v.x, v.y, v.z);
     }
 
     public static final double SLIDE = 2.4, BOOM = 2.2;
+
+    /** The crane's head: under the arm's tip, turned with the arm (pan is on top of the arm's yaw) but level whatever the arm's pitch. */
+    public static CameraRig crane(BlockPos p, float armYaw, float armPitch, float pan, float tilt) {
+        return new CameraRig(CraneGeom.headPivot(p, armYaw, armPitch), CraneGeom.fulcrum(p), armYaw + pan, -tilt, armYaw, armPitch, CRANE_HEAD);
+    }
+
+    /** The remote head on the crane is a smaller one than on a tripod. */
+    public static final float CRANE_HEAD = 0.7F;
 
     public static CameraRig of(CameraKind kind, BlockPos p, Direction f, float pan, float tilt, float track) {
         Vec3 c = new Vec3(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
@@ -48,6 +61,9 @@ public final class CameraRig {
                 double yr = Math.toRadians(yaw), ur = Math.toRadians(up);
                 Vec3 tip = bp.add(-Math.sin(yr) * Math.cos(ur) * BOOM, Math.sin(ur) * BOOM, Math.cos(yr) * Math.cos(ur) * BOOM);
                 return new CameraRig(tip.add(0, -0.15, 0), bp, yaw, -tilt, yaw, up);
+            }
+            case CRANE -> {
+                return crane(p, base, 0, pan, tilt);
             }
             default -> {
                 return new CameraRig(c.add(0, 12.0 / 16, 0), null, base + pan, -tilt, 0, 0);

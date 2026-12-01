@@ -37,6 +37,7 @@ public class DirectorSystem implements ModInitializer {
     public static final Block CAMERA = new CameraBlock(cam(), CameraKind.TRIPOD);
     public static final Block SLIDER_CAMERA = new CameraBlock(cam(), CameraKind.SLIDER);
     public static final Block JIB_CAMERA = new CameraBlock(cam(), CameraKind.JIB);
+    public static final Block CRANE_CAMERA = new CameraBlock(cam(), CameraKind.CRANE);
     public static final Block DESK = new ConsoleBlock(dark(2.0F), Panel.DESK, DeskBlockEntity::new);
     public static final Block DESK_PART = new ConsolePartBlock(dark(2.0F).noLootTable(), Panel.DESK);
     public static final Block CCU = new ConsoleBlock(dark(2.0F), Panel.CCU, CcuBlockEntity::new);
@@ -46,6 +47,7 @@ public class DirectorSystem implements ModInitializer {
     public static final Item CAMERA_ITEM = new BlockItem(CAMERA, new FabricItemSettings());
     public static final Item SLIDER_ITEM = new BlockItem(SLIDER_CAMERA, new FabricItemSettings());
     public static final Item JIB_ITEM = new BlockItem(JIB_CAMERA, new FabricItemSettings());
+    public static final Item CRANE_ITEM = new BlockItem(CRANE_CAMERA, new FabricItemSettings());
     public static final Item HANDHELD = new HandheldCameraItem(new FabricItemSettings().stacksTo(1));
     public static final Block SHOTGUN_MIC = new MicrophoneBlock(dark(1.0F), MicrophoneBlock.Kind.SHOTGUN);
     public static final Block BOOM_MIC = new MicrophoneBlock(dark(1.0F), MicrophoneBlock.Kind.BOOM);
@@ -84,6 +86,7 @@ public class DirectorSystem implements ModInitializer {
         block("camera", CAMERA, CAMERA_ITEM);
         block("slider_camera", SLIDER_CAMERA, SLIDER_ITEM);
         block("jib_camera", JIB_CAMERA, JIB_ITEM);
+        block("crane_camera", CRANE_CAMERA, CRANE_ITEM);
         block("director_desk", DESK, DESK_ITEM);
         block("director_desk_part", DESK_PART, null);
         block("camera_control_unit", CCU, CCU_ITEM);
@@ -98,7 +101,7 @@ public class DirectorSystem implements ModInitializer {
         block("lavalier_microphone", LAVALIER_MIC, LAVALIER_ITEM);
         MIC_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("microphone"), FabricBlockEntityTypeBuilder.create(MicrophoneBlockEntity::new, SHOTGUN_MIC, BOOM_MIC, LAVALIER_MIC).build());
         CAMERA_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera"),
-                FabricBlockEntityTypeBuilder.create(CameraBlockEntity::new, CAMERA, SLIDER_CAMERA, JIB_CAMERA).build());
+                FabricBlockEntityTypeBuilder.create(CameraBlockEntity::new, CAMERA, SLIDER_CAMERA, JIB_CAMERA, CRANE_CAMERA).build());
         DESK_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("director_desk"), FabricBlockEntityTypeBuilder.create(DeskBlockEntity::new, DESK).build());
         CCU_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_control_unit"), FabricBlockEntityTypeBuilder.create(CcuBlockEntity::new, CCU).build());
         SCREEN_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("audience_screen"), FabricBlockEntityTypeBuilder.create(ScreenBlockEntity::new, SCREEN, MULTIVIEW).build());
@@ -106,7 +109,7 @@ public class DirectorSystem implements ModInitializer {
                 .title(Component.translatable("itemGroup.directorsystem"))
                 .icon(() -> CAMERA_ITEM.getDefaultInstance())
                 .displayItems((params, out) -> {
-                    for (Item i : new Item[] {CAMERA_ITEM, SLIDER_ITEM, JIB_ITEM, HANDHELD, HEADPHONES, SHOTGUN_ITEM, BOOM_ITEM, LAVALIER_ITEM, DESK_ITEM, CCU_ITEM, SCREEN_ITEM, MULTIVIEW_ITEM, REMOTE}) {
+                    for (Item i : new Item[] {CAMERA_ITEM, SLIDER_ITEM, JIB_ITEM, CRANE_ITEM, HANDHELD, HEADPHONES, SHOTGUN_ITEM, BOOM_ITEM, LAVALIER_ITEM, DESK_ITEM, CCU_ITEM, SCREEN_ITEM, MULTIVIEW_ITEM, REMOTE}) {
                         out.accept(i);
                     }
                 }).build());
@@ -126,6 +129,7 @@ public class DirectorSystem implements ModInitializer {
         });
         DeskNet.register();
         AudioNet.register();
+        CraneNet.register();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(PaMixer::tick);
         // VenueSound's speakers play through Simple Voice Chat: listen to them if it is installed (it is optional)
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("venuesound")) {

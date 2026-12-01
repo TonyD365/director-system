@@ -132,6 +132,9 @@ public final class Feeds {
     public static volatile float fovOverride;
     /** The aspect ratio of the picture being drawn when its render target is not the window; 0 = the window's. */
     public static volatile float aspect;
+    /** The camera block whose lens the picture being drawn comes from (it does not draw itself into its own picture), and where the last lens was (self-test). */
+    public static BlockPos drawingFrom;
+    public static volatile Vec3 lastLens;
     /** True while a picture is drawn: screens seen inside a picture ask for nothing. */
     public static boolean drawing;
     /** Where the main camera was at the start of the last tick, i.e. after the last real frame (for the self-test). */
@@ -456,13 +459,22 @@ public final class Feeds {
                 return;
             }
             var cstate = level.getBlockState(p);
-            CameraRig rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
+            CameraRig rig;
+            if (((CameraBlock) cstate.getBlock()).kind == dev.tonyd365.directorsystem.CameraKind.CRANE && level.getBlockEntity(p) instanceof dev.tonyd365.directorsystem.CameraBlockEntity be) {
+                // the arm as the model draws it now (between the last two states received), so picture and model agree
+                be.ensureArm();
+                rig = CameraRig.crane(p, be.armYaw(mc.getFrameTime()), be.armPitch(mc.getFrameTime()), d.pan[f.slot], d.tilt[f.slot]);
+            } else {
+                rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
+            }
+            drawingFrom = p;
             x = rig.lens.x;
             y = rig.lens.y;
             z = rig.lens.z;
             yaw = rig.yaw;
             pitch = rig.pitch;
         }
+        lastLens = new Vec3(x, y, z);
         marker.setPos(x, y, z);
         marker.xo = marker.xOld = x;
         marker.yo = marker.yOld = y;
@@ -519,6 +531,7 @@ public final class Feeds {
             worldNanos += System.nanoTime() - t0;
         } finally {
             drawing = false;
+            drawingFrom = null;
             aspect = 0;
             fovOverride = 0;
             if (small) {

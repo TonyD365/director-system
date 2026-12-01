@@ -55,6 +55,20 @@ There is no cable between a camera and the desk: they are paired over the air wi
 
 ![Slider camera, jib camera, studio cameras, audience screen and multiview screen](docs/images/rigs.png)
 
+### Crane Camera (swung by a person)
+
+A long camera crane: a tall tripod on three castors, a truss arm about 6 blocks long (80 % in front of the fulcrum, 20 % behind), the remote head hanging under the tip, and at the rear counterweights, a control box, a small monitor and a grip bar. Unlike the jib (driven from the desk) the arm is swung by **a person at its rear end**.
+
+- **Take hold:** right-click the grip at the rear end. Right-click again, sneak, walk further than 4.5 blocks from the fulcrum, die, change dimension or log out to let go; the arm stays where it was left. One operator at a time, one crane per person.
+- **Swing it:** walk round the crane (the arm points from you through the fulcrum) and look up or down (looking down lifts the tip; pitch -25 to +50 degrees). The arm follows with inertia (critically damped, at most 60 degrees a second) and stops at the last free angle in front of a solid block. You are never moved, pushed or turned.
+- **Head:** scroll to zoom, **Ctrl or Alt + scroll** to tilt; the desk's camera control works too (last input wins). The head keeps its level whatever the arm's pitch and turns with the arm's yaw. The desk shows `ARM: MANUAL`; the control unit has no track fader for it.
+- **Monitor:** the small monitor at the rear shows this camera's picture with its tally colour, drawn like any screen (only when seen, near and facing you).
+- No microphone of its own; external microphones can be bound to it.
+
+![The crane from the side](docs/images/crane-side.png)
+![The operator's place: the monitor shows the camera's picture and its tally](docs/images/crane-operator.png)
+![The crane's picture](docs/images/crane-picture.jpg)
+
 ## Sound
 
 - **Microphones.** The studio camera on a tripod, the jib and the handheld camera have a **shotgun microphone** built in (you can see it on top of the camera); the **slider camera has none**. External microphones (**Shotgun**, **Boom**, **Lavalier**: they hear 24, 16 and 6 blocks; a built-in mic hears 12) are placed in the world and **bound to a camera**: sneak + right-click the camera with a Pairing Remote, then right-click the microphone with it (again to release).
@@ -110,7 +124,7 @@ The layouts follow real gear: a switcher with program and preview buses, a T-bar
 
 ## Build
 
-`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (52 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
+`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (83 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
 
 ## License
 

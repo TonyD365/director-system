@@ -49,6 +49,11 @@ final class SelfTest {
     static void register() {
         if (Boolean.getBoolean("directorsystem.selftest")) {
             ClientTickEvents.END_CLIENT_TICK.register(SelfTest::tick);
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+                if (tracing && craneBe != null) {
+                    TRACE.add(new float[] {craneBe.armYaw, craneBe.armPitch});
+                }
+            });
         }
     }
 
@@ -180,8 +185,17 @@ final class SelfTest {
         }
     }
 
+    private static volatile boolean craneDone, finished;
+    private static volatile String shotReq;
+    private static final java.util.List<float[]> TRACE = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    private static volatile boolean tracing;
+
     private static void tick(Minecraft mc) {
         tick++;
+        if (shotReq != null) {
+            shot(mc, shotReq);
+            shotReq = null;
+        }
         mc.options.pauseOnLostFocus = false;
         if (stage == 0 && mc.screen instanceof TitleScreen && tick > 40) {
             stage = 1;
@@ -461,11 +475,24 @@ final class SelfTest {
             });
             case 374 -> server.execute(() -> look(level, 0.5, y, 3.4, -4.0, y + 1.2, -6.0));
             case 404 -> new Thread(() -> paTests(server, level)).start();
-            case 560 -> {
+            case 570 -> new Thread(() -> {
+                try {
+                    craneTests(mc, server, level);
+                } catch (Throwable t) {
+                    check("crane: " + t, false);
+                }
+                craneDone = true;
+            }).start();
+            case 100000 -> {
                 log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
                 mc.stop();
             }
             default -> { }
+        }
+        if (craneDone && !finished) {
+            finished = true;
+            log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
+            mc.stop();
         }
         int next = tick + 1;
         Feeds.skip = false;
@@ -525,6 +552,252 @@ final class SelfTest {
             double sec = (System.nanoTime() - t0) / 1e9, fr = Feeds.frames - f0, rn = Feeds.worldRenders - r0;
             log(String.format("BENCH %-30s %6.1f fps | %5.1f world renders/s | %5.2f ms per world render", names[sc], fr / sec, rn / sec,
                     rn > 0 ? (Feeds.worldNanos - n0) / 1e6 / rn : 0.0) + " wanted: " + Feeds.wantedNow());
+        }
+    }
+
+    // ---- the crane camera ----
+
+    private static CameraBlockEntity craneBe;
+
+    private static <T> T onServer(net.minecraft.server.MinecraftServer server, java.util.function.Supplier<T> s) throws Exception {
+        var f = new java.util.concurrent.CompletableFuture<T>();
+        server.execute(() -> {
+            try {
+                f.complete(s.get());
+            } catch (Throwable t) {
+                f.completeExceptionally(t);
+            }
+        });
+        return f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static void ticks(int n) throws InterruptedException {
+        Thread.sleep(n * 55L);
+    }
+
+    private static void craneTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level) throws Exception {
+        BlockPos cp = new BlockPos(-30, y, 40), dp = new BlockPos(-24, y, 52);
+        double cx = cp.getX() + 0.5, cz = cp.getZ() + 0.5;
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        onServer(server, () -> {
+            for (int x = -36; x <= -22; x++) {
+                for (int z = 34; z <= 56; z++) {
+                    level.setBlockAndUpdate(new BlockPos(x, y - 1, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                    for (int h = 0; h < 6; h++) {
+                        level.setBlockAndUpdate(new BlockPos(x, y + h, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            place(level, DirectorSystem.DESK, dp, Direction.SOUTH);
+            ((ConsoleBlock) DirectorSystem.DESK).setPlacedBy(level, dp, DirectorSystem.DESK.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH), null, ItemStack.EMPTY);
+            level.setBlockAndUpdate(cp, DirectorSystem.CRANE_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+            craneBe = (CameraBlockEntity) level.getBlockEntity(cp);
+            craneBe.ensureArm();
+            var d = (DeskBlockEntity) level.getBlockEntity(dp);
+            d.togglePair(cp);
+            d.setPgm(0);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, cx, y, cz - 2.2, 0F, 10F);
+            return null;
+        });
+        ticks(15);
+        var c = craneBe;
+        var desk = onServer(server, () -> (DeskBlockEntity) level.getBlockEntity(dp));
+        check("crane: placed, paired to the desk, pointing the way its block faces (yaw " + c.armYaw + ")", c.isCrane() && desk.camPos(0) != null && desk.camPos(0).equals(cp) && Math.abs(c.armYaw) < 0.01);
+        check("crane: has no microphone of its own", !dev.tonyd365.directorsystem.CameraKind.CRANE.builtInMic && AudioRelay.sources(desk, 0).isEmpty());
+        // a right-click on the grip, through the client's own ray test and the packet
+        mc.execute(() -> {
+            var g = CraneGeom.grip(cp, c.armYaw, c.armPitch);
+            Vec3 eye = mc.player.getEyePosition();
+            double dx = g.x - eye.x, dy = g.y - eye.y, dz = g.z - eye.z;
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+        });
+        ticks(3);
+        var clicked = new java.util.concurrent.CompletableFuture<Boolean>();
+        mc.execute(() -> clicked.complete(Cranes.click(mc)));
+        check("crane: the client's click on the grip is for the crane", clicked.get(5, java.util.concurrent.TimeUnit.SECONDS));
+        ticks(6);
+        check("crane: the right-click took hold (operator " + c.operator + ")", player.getUUID().equals(c.operator));
+        var fake = net.fabricmc.fabric.api.entity.FakePlayer.get(level);
+        fake.setPos(cx, y, cz - 2.0);
+        check("crane: only one operator at a time", !CraneNet.grab(c, fake) && player.getUUID().equals(c.operator));
+        // the operator walks round to the east side and looks down: the arm follows within its speed limit, and the crane never moves or turns the operator
+        TRACE.clear();
+        tracing = true;
+        onServer(server, () -> {
+            player.teleportTo(level, cx - 2.5, y, cz, -90F, 40F);
+            return null;
+        });
+        ticks(90);
+        tracing = false;
+        float maxStep = 0;
+        float[] last = null;
+        for (float[] t : new java.util.ArrayList<>(TRACE)) {
+            if (last != null) {
+                maxStep = Math.max(maxStep, Math.max(Math.abs(CraneGeom.wrap(t[0] - last[0])), Math.abs(t[1] - last[1])));
+            }
+            last = t;
+        }
+        double[] after = onServer(server, () -> new double[] {player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot()});
+        check("crane: the arm followed the operator round (yaw " + c.armYaw + " of -90, pitch " + c.armPitch + " of 40)", Math.abs(c.armYaw + 90) < 2 && Math.abs(c.armPitch - 40) < 2);
+        check("crane: the arm moves smoothly within its speed limit (largest step " + maxStep + " degrees a tick, limit " + CraneGeom.MAX_SPEED * 0.05F + ")", maxStep <= CraneGeom.MAX_SPEED * 0.05F + 0.05F && maxStep > 0.5F);
+        check("crane: the operator was not moved or turned by the crane", Math.abs(after[0] - (cx - 2.5)) < 0.01 && Math.abs(after[2] - cz) < 0.01 && Math.abs(after[3] + 90) < 0.01 && Math.abs(after[4] - 40) < 0.01);
+        // the head: zoom and tilt by the operator, the desk's camera control afterwards (the last input wins)
+        float z0 = desk.zoom[0], t0 = desk.tilt[0];
+        onServer(server, () -> {
+            CraneNet.head(c, false, 1);
+            CraneNet.head(c, true, 1);
+            return null;
+        });
+        check("crane: the operator's scroll zooms and (with the modifier) tilts the head (zoom " + z0 + " -> " + desk.zoom[0] + ", tilt " + t0 + " -> " + desk.tilt[0] + ")", desk.zoom[0] > z0 && desk.tilt[0] > t0);
+        onServer(server, () -> {
+            desk.rig(0, Float.NaN, 0F, 0.5F, Float.NaN);
+            return null;
+        });
+        check("crane: the desk's camera control sets the head after the operator (last input wins)", desk.zoom[0] == 0.5F && desk.tilt[0] == 0F);
+        // a wall in the arm's way: it stops at the last free angle (first the arm is brought back behind the wall's place)
+        onServer(server, () -> {
+            player.teleportTo(level, cx, y, cz - 2.5, 0F, 0F);
+            return null;
+        });
+        ticks(60);
+        onServer(server, () -> {
+            for (int z = 36; z <= 46; z++) {
+                for (int h = 0; h <= 4; h++) {
+                    level.setBlockAndUpdate(new BlockPos(cp.getX() + 4, y + h, z), Blocks.STONE.defaultBlockState());
+                }
+            }
+            player.teleportTo(level, cx - 2.5, y, cz, -90F, 0F);
+            return null;
+        });
+        ticks(70);
+        float wallYaw = c.armYaw, wallPitch = c.armPitch;
+        check("crane: the arm stops in front of a wall (yaw " + wallYaw + ", it was heading for -90) and is not inside it", wallYaw > -75 && wallYaw < -20 && !onServer(server, () -> CraneGeom.blocked(level, cp, wallYaw, wallPitch)));
+        onServer(server, () -> {
+            for (int z = 36; z <= 46; z++) {
+                for (int h = 0; h <= 4; h++) {
+                    level.setBlockAndUpdate(new BlockPos(cp.getX() + 4, y + h, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+            return null;
+        });
+        ticks(60);
+        // every way of letting go
+        check("crane: still held after all that", player.getUUID().equals(c.operator));
+        onServer(server, () -> {
+            player.setShiftKeyDown(true);
+            return null;
+        });
+        ticks(4);
+        check("crane: sneaking lets go", c.operator == null);
+        onServer(server, () -> {
+            player.setShiftKeyDown(false);
+            player.teleportTo(level, cx - 2.2, y, cz, 0F, 0F);
+            return CraneNet.grab(c, player);
+        });
+        onServer(server, () -> {
+            player.teleportTo(level, cx - 9, y, cz, 0F, 0F);
+            return null;
+        });
+        ticks(4);
+        check("crane: walking too far lets go", c.operator == null);
+        onServer(server, () -> {
+            player.teleportTo(level, cx - 2.2, y, cz, 0F, 0F);
+            return CraneNet.grab(c, player);
+        });
+        check("crane: right-click again lets go", onServer(server, () -> {
+            boolean now = CraneNet.grab(c, player);
+            return !now && c.operator == null;
+        }));
+        onServer(server, () -> {
+            c.operator = java.util.UUID.randomUUID();
+            return null;
+        });
+        ticks(4);
+        check("crane: an operator who logged out is let go", c.operator == null);
+        fake.setPos(cx, y, cz - 2.0);
+        fake.setHealth(0F);
+        check("crane: dying lets go (reason: " + CraneNet.releaseReason(c, fake) + ")", "died".equals(CraneNet.releaseReason(c, fake)));
+        var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        check("crane: changing dimension lets go", nether != null && "changed dimension".equals(CraneNet.releaseReason(c, net.fabricmc.fabric.api.entity.FakePlayer.get(nether))));
+        // unattended: it stays, survives saving and reloading, and nobody holds it afterwards
+        float ys = c.armYaw, ps = c.armPitch;
+        onServer(server, () -> CraneNet.grab(c, player));
+        var tag = onServer(server, () -> c.saveWithFullMetadata());
+        var copy = new CameraBlockEntity(cp, c.getBlockState());
+        copy.load(tag);
+        check("crane: saved and loaded again it keeps its arm (yaw " + copy.armYaw + " pitch " + copy.armPitch + ") and nobody holds it", Math.abs(copy.armYaw - ys) < 1e-4 && Math.abs(copy.armPitch - ps) < 1e-4 && copy.operator == null);
+        onServer(server, () -> {
+            CraneNet.release(c, player, "let go");
+            return null;
+        });
+        ticks(40);
+        check("crane: unattended the arm stays where it was left", c.armYaw == ys && c.armPitch == ps && c.armYawV == 0 && c.armPitchV == 0);
+        // the head keeps its level whatever the arm's pitch, and turns with the arm's yaw
+        boolean level1 = true;
+        double dyRef = Double.NaN;
+        for (float pitch = CraneGeom.MIN_PITCH; pitch <= CraneGeom.MAX_PITCH; pitch += 5) {
+            var rig = CameraRig.crane(cp, 30F, pitch, 10F, 5F);
+            double dy = rig.lens.y - rig.pivot.y;
+            if (Double.isNaN(dyRef)) {
+                dyRef = dy;
+            }
+            level1 &= rig.pitch == -5F && Math.abs(rig.yaw - 40F) < 1e-4 && Math.abs(dy - dyRef) < 1e-6;
+        }
+        check("crane: the head keeps its level through the arm's whole pitch range, and turns with the arm's yaw", level1);
+        // the picture is what the lens sees: a red block in front of the lens, and the lens where the model says
+        onServer(server, () -> {
+            c.armYaw = 0;
+            c.armPitch = 0;
+            c.armYawO = 0;
+            c.armPitchO = 0;
+            desk.rig(0, 0F, 0F, 0F, Float.NaN);
+            CraneNet.broadcast(c);
+            level.setBlockAndUpdate(new BlockPos(cp.getX(), y + 1, cp.getZ() + 8), Blocks.RED_WOOL.defaultBlockState());
+            player.teleportTo(level, cx + 7, y + 2, cz + 1, 90F, 15F);
+            return null;
+        });
+        ticks(12);
+        shotReq = "7-crane-side";
+        ticks(10);
+        fetchBytes("/program.jpg");
+        ticks(25);
+        byte[] jpg = fetchBytes("/program.jpg");
+        var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(jpg));
+        int mid = img.getRGB(img.getWidth() / 2, img.getHeight() / 2), mr = (mid >> 16) & 255, mg = (mid >> 8) & 255, mb = mid & 255;
+        java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("ds-8-crane-picture.jpg"), jpg);
+        check("crane: its picture shows what is in front of its lens (centre pixel " + mr + "," + mg + "," + mb + ", a red block)", mr > 80 && mr > 3 * mg && mr > 3 * mb);
+        var cliF = new java.util.concurrent.CompletableFuture<CameraBlockEntity>();
+        mc.execute(() -> cliF.complete((CameraBlockEntity) mc.level.getBlockEntity(cp)));
+        var cli = cliF.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        var rig = CameraRig.crane(cp, cli.armYaw(mc.getFrameTime()), cli.armPitch(mc.getFrameTime()), desk.pan[0], desk.tilt[0]);
+        check("crane: the picture's lens is where the model puts it (" + Feeds.lastLens + " vs " + rig.lens + ")", Feeds.lastLens != null && Feeds.lastLens.distanceTo(rig.lens) < 0.05);
+        // the operator's place, with the arm raised a little
+        onServer(server, () -> {
+            c.armPitch = 18;
+            c.armPitchO = 18;
+            CraneNet.broadcast(c);
+            player.teleportTo(level, cx + 0.6, y, cz - 2.6, -15F, 12F);
+            return null;
+        });
+        ticks(14);
+        shotReq = "9-crane-operator";
+        ticks(10);
+        onServer(server, () -> {
+            level.removeBlock(cp, false);
+            return null;
+        });
+        ticks(5);
+        check("crane: taken down, nobody holds it", onServer(server, () -> level.getBlockState(cp).isAir()) && c.operator == null);
+    }
+
+    private static byte[] fetchBytes(String path) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + Integer.getInteger("directorsystem.httpPort", 8765) + path).openConnection();
+        c.setReadTimeout(8000);
+        try (var in = c.getInputStream()) {
+            return in.readAllBytes();
         }
     }
 

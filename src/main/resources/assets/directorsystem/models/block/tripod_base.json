@@ -1,6 +1,7 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
+  "w": "directorsystem:block/wheel",
   "c": "directorsystem:block/camera",
   "s": "directorsystem:block/steel",
   "g": "directorsystem:block/lens",
