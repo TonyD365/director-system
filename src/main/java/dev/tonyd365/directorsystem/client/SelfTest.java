@@ -445,6 +445,7 @@ final class SelfTest {
                 BlockPos bp = BlockPos.containing(hit);
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, bp, false));
             }
+            case 340 -> check("the player's view keeps its height in the real frames while camera pictures are drawn (camera y " + Feeds.frameCameraY + ", eyes " + mc.player.getEyeY() + ")", Math.abs(Feeds.frameCameraY - mc.player.getEyeY()) < 0.05);
             case 372 -> check("clicking a desk key while standing on the desk does not move the player (y " + mc.player.getY() + ", view " + (mc.getCameraEntity() == mc.player ? "own" : "foreign") + ")", Math.abs(mc.player.getY() - (y + 0.625)) < 0.01 && mc.getCameraEntity() == mc.player);
             case 380 -> server.execute(() -> {
                 var pl = level.getServer().getPlayerList().getPlayers().get(0);

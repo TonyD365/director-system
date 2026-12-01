@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Feeds {
     public static final int W = 640, H = 360;
-    private static final int MAX_PER_TICK = 2, KEEP_TICKS = 10;
+    private static final int MAX_PER_TICK = 1, KEEP_TICKS = 10;
 
     /** One picture: a camera (slot >= 0) or the program of a desk (slot == -1). */
     public static final class Feed {
@@ -100,6 +100,10 @@ public final class Feeds {
     public static volatile BlockPos broadcastDesk;
     /** Self-test only: do not draw this tick, so the screen still holds the last real frame for a screenshot. */
     public static boolean skip;
+    /** The field of view (degrees) a camera picture is drawn with; 0 = not drawing one. */
+    public static volatile float fovOverride;
+    /** Where the main camera was at the start of the last tick, i.e. after the last real frame (for the self-test). */
+    public static double frameCameraY;
     public static final List<DeskBlockEntity> desks = new ArrayList<>();
 
     private Feeds() {
@@ -140,6 +144,7 @@ public final class Feeds {
 
     public static void tick(Minecraft mc) {
         now++;
+        frameCameraY = mc.gameRenderer.getMainCamera().getPosition().y;
         // a camera must never stay the player's view
         if (marker != null && mc.player != null && mc.getCameraEntity() == marker) {
             mc.setCameraEntity(mc.player);
@@ -201,8 +206,15 @@ public final class Feeds {
                 Feed f = feeds.get(best.asLong() + ":" + (r.program ? -1 : r.slot));
                 if (f != null && f.valid && f.rendered != r.encodedFrame) {
                     r.encodedFrame = f.rendered;
-                    r.jpeg = encode(f.rt);
-                    r.seq++;
+                    // the GPU read happens here; the (slow) JPEG compression on another thread
+                    int[] px = download(f.rt);
+                    JPEG.execute(() -> {
+                        byte[] j = jpeg(px);
+                        if (j != null) {
+                            r.jpeg = j;
+                            r.seq++;
+                        }
+                    });
                 }
             }
         }
@@ -260,7 +272,9 @@ public final class Feeds {
         if (prev == marker || prev == null) {
             prev = mc.player;
         }
-        int fov = mc.options.fov().get();
+        var cam = (dev.tonyd365.directorsystem.mixin.CameraAccessor) mc.gameRenderer.getMainCamera();
+        Entity camEntity = cam.directorsystem$entity();
+        float eyeHeight = cam.directorsystem$eyeHeight(), eyeHeightOld = cam.directorsystem$eyeHeightOld();
         boolean hand = true;
         boolean hideGui = mc.options.hideGui;
         // a camera always looks out of its own lens, whatever view the player has (third person would pull the picture back and show the player)
@@ -272,7 +286,10 @@ public final class Feeds {
             RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             mc.setCameraEntity(marker);
             mc.gameRenderer.setRenderHand(false);
-            mc.options.fov().set(Math.round(70F - 58F * zoom));
+            // the lens position is absolute: no eye height on top of it
+            cam.directorsystem$setEyeHeight(0);
+            cam.directorsystem$setEyeHeightOld(0);
+            fovOverride = 70F - 58F * zoom;
             mc.gameRenderer.renderLevel(1.0F, Util.getNanos(), new PoseStack());
             RenderTarget main = mc.getMainRenderTarget();
             int sw = Math.min(main.width, main.height * 16 / 9), sh = sw * 9 / 16, sx = (main.width - sw) / 2, sy = (main.height - sh) / 2;
@@ -282,7 +299,10 @@ public final class Feeds {
             f.valid = true;
             f.rendered = now;
         } finally {
-            mc.options.fov().set(fov);
+            fovOverride = 0;
+            cam.directorsystem$setEntity(camEntity);
+            cam.directorsystem$setEyeHeight(eyeHeight);
+            cam.directorsystem$setEyeHeightOld(eyeHeightOld);
             mc.gameRenderer.setRenderHand(hand);
             mc.options.hideGui = hideGui;
             mc.options.setCameraType(view);
@@ -442,18 +462,30 @@ public final class Feeds {
 
     // ---- JPEG ----
 
-    private static byte[] encode(RenderTarget rt) {
+    private static final java.util.concurrent.ExecutorService JPEG = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "directorsystem-jpeg");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** The picture's pixels (top row first), read from the GPU: render thread only. */
+    private static int[] download(RenderTarget rt) {
         try (NativeImage img = new NativeImage(W, H, false)) {
             RenderSystem.bindTexture(rt.getColorTextureId());
             img.downloadTexture(0, false);
             img.flipY();
+            return img.makePixelArray();
+        }
+    }
+
+    private static byte[] jpeg(int[] argb) {
+        try {
             BufferedImage bi = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
-            for (int y = 0; y < H; y++) {
-                for (int x = 0; x < W; x++) {
-                    int abgr = img.getPixelRGBA(x, y);
-                    bi.setRGB(x, y, ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF));
-                }
+            int[] rgb = new int[W * H];
+            for (int i = 0; i < rgb.length; i++) {
+                rgb[i] = argb[i] & 0xFFFFFF;   // makePixelArray already gives ARGB
             }
+            bi.setRGB(0, 0, W, H, rgb, 0, W);
             ByteArrayOutputStream out = new ByteArrayOutputStream(40000);
             ImageIO.write(bi, "jpg", out);
             return out.toByteArray();
