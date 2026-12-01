@@ -46,6 +46,7 @@ public class DirectorSystem implements ModInitializer {
     public static final Item CAMERA_ITEM = new BlockItem(CAMERA, new FabricItemSettings());
     public static final Item SLIDER_ITEM = new BlockItem(SLIDER_CAMERA, new FabricItemSettings());
     public static final Item JIB_ITEM = new BlockItem(JIB_CAMERA, new FabricItemSettings());
+    public static final Item HANDHELD = new HandheldCameraItem(new FabricItemSettings().stacksTo(1));
     public static final Item DESK_ITEM = new BlockItem(DESK, new FabricItemSettings());
     public static final Item CCU_ITEM = new BlockItem(CCU, new FabricItemSettings());
     public static final Item SCREEN_ITEM = new BlockItem(SCREEN, new FabricItemSettings());
@@ -82,6 +83,7 @@ public class DirectorSystem implements ModInitializer {
         block("audience_screen", SCREEN, SCREEN_ITEM);
         block("multiview_screen", MULTIVIEW, MULTIVIEW_ITEM);
         Registry.register(BuiltInRegistries.ITEM, id("pairing_remote"), REMOTE);
+        Registry.register(BuiltInRegistries.ITEM, id("handheld_camera"), HANDHELD);
         CAMERA_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera"),
                 FabricBlockEntityTypeBuilder.create(CameraBlockEntity::new, CAMERA, SLIDER_CAMERA, JIB_CAMERA).build());
         DESK_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("director_desk"), FabricBlockEntityTypeBuilder.create(DeskBlockEntity::new, DESK).build());
@@ -91,7 +93,7 @@ public class DirectorSystem implements ModInitializer {
                 .title(Component.translatable("itemGroup.directorsystem"))
                 .icon(() -> CAMERA_ITEM.getDefaultInstance())
                 .displayItems((params, out) -> {
-                    for (Item i : new Item[] {CAMERA_ITEM, SLIDER_ITEM, JIB_ITEM, DESK_ITEM, CCU_ITEM, SCREEN_ITEM, MULTIVIEW_ITEM, REMOTE}) {
+                    for (Item i : new Item[] {CAMERA_ITEM, SLIDER_ITEM, JIB_ITEM, HANDHELD, DESK_ITEM, CCU_ITEM, SCREEN_ITEM, MULTIVIEW_ITEM, REMOTE}) {
                         out.accept(i);
                     }
                 }).build());

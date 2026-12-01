@@ -19,6 +19,11 @@ public class DirectorClient implements ClientModInitializer {
         BlockEntityRenderers.register(DirectorSystem.CCU_BE, CcuRenderer::new);
         BlockEntityRenderers.register(DirectorSystem.CAMERA_BE, CameraRenderer::new);
         CameraRenderer.registerModels();
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr) {
+                helper.register(new ShoulderCameraLayer(pr));
+            }
+        });
         ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, world) -> {
             if (be instanceof DeskBlockEntity d) {
                 Feeds.desks.add(d);

@@ -21,5 +21,8 @@
   "block.directorsystem.camera_control_unit": "Camera Control Unit",
   "block.directorsystem.camera_control_unit_part": "Camera Control Unit (part)",
   "block.directorsystem.multiview_screen": "Multiview Screen",
-  "message.directorsystem.remote.ccu": "Camera control unit linked to the desk"
+  "message.directorsystem.remote.ccu": "Camera control unit linked to the desk",
+  "item.directorsystem.handheld_camera": "Handheld Camera",
+  "message.directorsystem.handheld.paired": "You are camera %s: keep the camera in a hand and its lamp shows your tally",
+  "message.directorsystem.handheld.released": "Handheld camera released"
 }

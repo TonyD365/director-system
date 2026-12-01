@@ -46,8 +46,31 @@ public final class DeskHud {
         }
     }
 
+    /** A viewfinder frame for the operator of a handheld camera: orange when on program, green on preview. */
+    private static void viewfinder(GuiGraphics g, Minecraft mc) {
+        if (mc.player == null || mc.options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return;
+        }
+        for (var d : Feeds.desks) {
+            for (int i = 0; i < 16; i++) {
+                if (mc.player.getUUID().equals(d.men[i]) && d.status[i] == dev.tonyd365.directorsystem.DeskBlockEntity.OK) {
+                    var t = d.tallyOf(i);
+                    int col = t == dev.tonyd365.directorsystem.Tally.PGM ? 0xFFFF8A1F : t == dev.tonyd365.directorsystem.Tally.PVW ? 0xFF2EE86A : 0x66FFFFFF;
+                    int w = g.guiWidth(), h = g.guiHeight(), k = t == dev.tonyd365.directorsystem.Tally.OFF ? 1 : 3;
+                    g.fill(0, 0, w, k, col);
+                    g.fill(0, h - k, w, h, col);
+                    g.fill(0, 0, k, h, col);
+                    g.fill(w - k, 0, w, h, col);
+                    g.drawString(mc.font, "CAM " + (i + 1) + (t == dev.tonyd365.directorsystem.Tally.PGM ? "  ON AIR" : t == dev.tonyd365.directorsystem.Tally.PVW ? "  NEXT" : ""), 8, 8, col, true);
+                    return;
+                }
+            }
+        }
+    }
+
     public static void render(GuiGraphics g, float partial) {
         var mc = Minecraft.getInstance();
+        viewfinder(g, mc);
         if (hover == null || hoverEntity == null) {
             return;
         }

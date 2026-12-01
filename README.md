@@ -36,6 +36,7 @@ There is no cable between a camera and the desk: they are paired over the air wi
 ## Features
 
 - **Three kinds of wireless camera** (16 per desk), each with a tally lamp on top and on the back of the head (orange / green, the lens never changes colour): a **studio camera on a tripod**, a **slider camera** that rides on a rail, and a **jib camera** on a crane arm. The heads turn with pan and tilt.
+- **Handheld Camera**: you are the camera. Right-click a desk with it to take the next free input (again to release). Held in a hand it rests on that side's shoulder (main hand: the main arm's side), the desk gets the picture from your eyes, the tally shows on the shoulder lamps and as a coloured frame in your own view. Put it away and the input has no signal.
 - **Director Desk**: a 7 x 2 block console with a big monitor (live preview and program, a tally tile for every camera, the cue list)  You **right-click the controls on the block itself**: 16 camera keys on the **PGM** and **PVW** rows (plus black), **CUT**, **AUTO** (mix length 0.5, 1, 2 or 3 s), **FTB**, a **T-bar**, an **ON AIR** lamp and display, on-air graphics keys, and what the audience screens show. The desk does not steer cameras.
 - **Camera Control Unit**: a separate 3 x 2 console, linked to a desk, that steers the cameras: select one of 16, a **joystick** for pan and tilt (it springs back to the centre the moment you let go; no easing), **zoom** and **track / boom** faders, **8 presets** per camera with STORE, three preset speeds, HOME. Cameras move to a preset smoothly.
 - **Cue list** for the graphics, like a theatre cue list (as in StageDesk): 8 cues, each with a lower-third name and line, a title and a ticker text; select a cue, **GO** takes it on air and steps to the next, **STORE** saves the current texts in the selected cue, **CLEAR** takes everything off. The list is shown on the desk's monitor; an **on-air clock** counts the time the program has been live.
@@ -99,7 +100,7 @@ The layouts follow real gear: a switcher with program and preview buses, a T-bar
 
 ## Build
 
-`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (37 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
+`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (42 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
 
 ## License
 

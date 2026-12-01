@@ -39,7 +39,9 @@ public class CcuRenderer implements BlockEntityRenderer<CcuBlockEntity> {
         DeskBlockEntity d = u.desk();
         float[] defl = u.stick(mc.level.getGameTime());
         String kind = "NO CAMERA";
-        if (d != null && d.camPos(d.ctrlSel) != null && mc.level.getBlockState(d.camPos(d.ctrlSel)).getBlock() instanceof CameraBlock cb) {
+        if (d != null && d.men[d.ctrlSel] != null) {
+            kind = "HANDHELD";
+        } else if (d != null && d.camPos(d.ctrlSel) != null && mc.level.getBlockState(d.camPos(d.ctrlSel)).getBlock() instanceof CameraBlock cb) {
             kind = cb.kind.name();
         }
         String key = light + "|" + (d == null ? "unlinked" : d.ctrlSel + "," + d.speed + "," + d.storeArmed + Arrays.toString(d.hasPreset[d.ctrlSel]) + Math.round(d.pan[d.ctrlSel]) + "," + Math.round(d.tilt[d.ctrlSel])

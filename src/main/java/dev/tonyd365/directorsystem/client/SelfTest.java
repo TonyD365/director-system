@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class SelfTest {
     private static final AtomicInteger failures = new AtomicInteger(), checks = new AtomicInteger();
-    private static final int[] SHOTS = {230, 262, 292, 322, 352};
+    private static final int[] SHOTS = {230, 262, 292, 322, 352, 396};
     private static int stage, tick, y;
     private static BlockPos main, ccuMain;
     private static final BlockPos[] cams = new BlockPos[16];
@@ -147,6 +147,36 @@ final class SelfTest {
             check("HTTP " + path + ": " + b.length + " bytes, JPEG " + jpeg, jpeg);
         } catch (Exception e) {
             check("HTTP " + path + ": " + e, false);
+        }
+    }
+
+    /** The picture of a camera must show what is in front of that camera (red or blue wool), not what the player sees. */
+    private static void colours(String path, String name, boolean wantRed, boolean wantBlue) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + Integer.getInteger("directorsystem.httpPort", 8765) + path).openConnection();
+            c.setReadTimeout(8000);
+            byte[] bytes = c.getInputStream().readAllBytes();
+            Files.write(Minecraft.getInstance().gameDirectory.toPath().resolve("ds-http-" + name.replace(' ', '-') + ".jpg"), bytes);
+            var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+            int red = 0, blue = 0, n = 0;
+            for (int yy = 0; yy < img.getHeight(); yy += 3) {
+                for (int xx = 0; xx < img.getWidth(); xx += 3) {
+                    int rgb = img.getRGB(xx, yy), r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+                    n++;
+                    if (r > g + 60 && r > b + 60) {
+                        red++;
+                    }
+                    if (b > r + 50 && b > g + 40) {
+                        blue++;
+                    }
+                }
+            }
+            // straight ahead of the camera is its own wool block (the other one is off to the side)
+            int mid = img.getRGB(img.getWidth() / 2, img.getHeight() * 2 / 3), mr = (mid >> 16) & 255, mg = (mid >> 8) & 255, mb = mid & 255;
+            boolean ok = wantRed ? mr > mg + 60 && mr > mb + 60 : mb > mr + 50 && mb > mg + 40;
+            check("the picture of " + name + " shows its own view, not the player's (red " + red * 100 / n + "%, blue " + blue * 100 / n + "%)", ok);
+        } catch (Exception e) {
+            check("the picture of " + name + ": " + e, false);
         }
     }
 
@@ -277,11 +307,14 @@ final class SelfTest {
                 desk(level, "pvw.6");
                 expect(level, "PGM 8 and PVW 7 for the pictures", 6, 7);
                 look(level, 0.5, y + 1.7, -3.0, 0.0, y + 1.3, -6.0);
-                new Thread(() -> {
-                    fetch("/program.jpg");
-                    fetch("/camera/15.jpg");
-                }).start();
+
             });
+            case 207 -> new Thread(() -> {
+                fetch("/program.jpg");
+                fetch("/camera/15.jpg");
+                colours("/camera/8.jpg", "camera 8", true, false);
+                colours("/camera/9.jpg", "camera 9", false, true);
+            }).start();
             case 196 -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
             case 215 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             case 230 -> shot(mc, "1-tally");
@@ -293,7 +326,34 @@ final class SelfTest {
             case 322 -> shot(mc, "4-control-unit");
             case 325 -> server.execute(() -> look(level, 3.0, y + 2.4, -3.0, 3.0, y + 1.4, -8.0));
             case 352 -> shot(mc, "5-rigs");
-            case 355 -> server.execute(() -> {
+            case 326 -> server.execute(() -> {
+                var d = desk(level);
+                d.togglePair(cams[5]);
+                var player = level.getServer().getPlayerList().getPlayers().get(0);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(DirectorSystem.HANDHELD));
+                var item = player.getMainHandItem();
+                item.getItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(main), Direction.UP, main, false)));
+                check("handheld camera: right-click the desk takes input 6 (men " + d.men[5] + ")", player.getUUID().equals(d.men[5]) && HandheldCameraItem.pairedWith(item, main, 5));
+                d.setPgm(5);
+                check("handheld camera: held in a hand it has signal and goes on program (tally " + d.tallyOf(5) + ")", d.status[5] == DeskBlockEntity.OK && d.pgm == 5 && d.tallyOf(5) == Tally.PGM);
+                d.setPvw(6);
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            });
+            case 358 -> server.execute(() -> {
+                var d = desk(level);
+                check("handheld camera: put away, the input has no signal and its tally is off (status " + d.status[5] + ", tally " + d.tallyOf(5) + ")", d.status[5] == DeskBlockEntity.LOST && d.tallyOf(5) == Tally.OFF);
+                var player = level.getServer().getPlayerList().getPlayers().get(0);
+                player.getInventory().add(new ItemStack(DirectorSystem.HANDHELD));
+                var st = new ItemStack(DirectorSystem.HANDHELD);
+                st.getOrCreateTag().putLong("desk", main.asLong());
+                st.getOrCreateTag().putInt("slot", 5);
+                player.setItemInHand(InteractionHand.MAIN_HAND, st);
+                look(level, 0.5, y, 3.4, -4.0, y + 1.2, -6.0);
+            });
+            case 360 -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            case 396 -> shot(mc, "6-handheld");
+            case 399 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            case 376 -> server.execute(() -> {
                 level.setBlockAndUpdate(cams[6], Blocks.AIR.defaultBlockState());
                 var d = desk(level);
                 check("camera removed: input 7 released, preview cleared", d.pvw == -1 && d.status[6] == DeskBlockEntity.NONE);
@@ -302,7 +362,7 @@ final class SelfTest {
                 check("tally rule (no signal is dark)", Tally.of(false, 0, 0, 1, false) == Tally.OFF && Tally.of(true, 0, 0, 1, false) == Tally.PGM
                         && Tally.of(true, 1, 0, 1, false) == Tally.PVW && Tally.of(true, 2, 0, 1, false) == Tally.OFF);
             });
-            case 385 -> {
+            case 410 -> {
                 log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
                 mc.stop();
             }
@@ -355,6 +415,11 @@ final class SelfTest {
                     ((ScreenBlockEntity) level.getBlockEntity(p)).link(main);
                 }
             }
+        }
+        // a red block 3 in front of camera 8 and a blue one in front of camera 9: each camera's picture must show its own view
+        for (int h = 0; h < 2; h++) {
+            level.setBlockAndUpdate(new BlockPos(-1, y + h, -3), Blocks.RED_WOOL.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(1, y + h, -3), Blocks.BLUE_WOOL.defaultBlockState());
         }
         look(level, 0.5, y + 3.2, 6.0, 0.5, y + 0.8, -4.0);
     }

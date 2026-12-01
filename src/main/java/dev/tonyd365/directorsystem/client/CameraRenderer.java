@@ -33,6 +33,10 @@ public class CameraRenderer implements BlockEntityRenderer<CameraBlockEntity> {
     public CameraRenderer(BlockEntityRendererProvider.Context ctx) {
     }
 
+    static ResourceLocation head(int tally) {
+        return HEADS[tally];
+    }
+
     static void registerModels() {
         ModelLoadingPlugin.register(ctx -> ctx.addModels(HEADS));
     }

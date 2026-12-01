@@ -27,6 +27,8 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     private static final float[] DEG = {0.4F, 1.2F, 3F}, FRAC = {0.004F, 0.012F, 0.03F};
 
     private final BlockPos[] cams = new BlockPos[SLOTS];
+    /** Inputs taken by a player with a handheld camera (the player is the camera). */
+    public final java.util.UUID[] men = new java.util.UUID[SLOTS];
     /** Per input: NONE (nothing paired), OK, or LOST (paired but out of range or unloaded). */
     public final byte[] status = new byte[SLOTS];
     public int pgm = -1, pvw = -1;
@@ -309,7 +311,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             }
         }
         for (int i = 0; i < SLOTS; i++) {
-            if (cams[i] == null) {
+            if (cams[i] == null && men[i] == null) {
                 if (level.getBlockEntity(camPos) instanceof CameraBlockEntity cam) {
                     if (cam.desk != null && !cam.desk.equals(worldPosition) && level.getBlockEntity(cam.desk) instanceof DeskBlockEntity other) {
                         other.unpair(camPos);
@@ -324,6 +326,43 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             }
         }
         return -2;
+    }
+
+    /** Gives the player a handheld camera input (or takes it away if they already have one). Returns the slot, -1 released, -2 full. */
+    public int toggleHandheld(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
+        for (int i = 0; i < SLOTS; i++) {
+            if (player.getUUID().equals(men[i])) {
+                men[i] = null;
+                stack.removeTagKey("desk");
+                stack.removeTagKey("slot");
+                if (pgm == i) {
+                    pgm = -1;
+                }
+                if (pvw == i) {
+                    pvw = -1;
+                }
+                changed();
+                return -1;
+            }
+        }
+        for (int i = 0; i < SLOTS; i++) {
+            if (cams[i] == null && men[i] == null) {
+                men[i] = player.getUUID();
+                stack.getOrCreateTag().putLong("desk", worldPosition.asLong());
+                stack.getOrCreateTag().putInt("slot", i);
+                changed();
+                return i;
+            }
+        }
+        return -2;
+    }
+
+    private byte handheldStatus(int i) {
+        var p = level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(men[i]);
+        if (p == null || p.level() != level || p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5) > (double) RANGE * RANGE) {
+            return LOST;
+        }
+        return HandheldCameraItem.pairedWith(p.getMainHandItem(), worldPosition, i) || HandheldCameraItem.pairedWith(p.getOffhandItem(), worldPosition, i) ? OK : LOST;
     }
 
     public void unpair(BlockPos camPos) {
@@ -373,7 +412,9 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     private void refreshStatus() {
         for (int i = 0; i < SLOTS; i++) {
             BlockPos p = cams[i];
-            if (p == null) {
+            if (men[i] != null) {
+                status[i] = level.isClientSide ? status[i] : handheldStatus(i);
+            } else if (p == null) {
                 status[i] = NONE;
             } else if (!level.isLoaded(p)) {
                 status[i] = LOST;
@@ -388,7 +429,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
 
     private void applyTally() {
         for (int i = 0; i < SLOTS; i++) {
-            if (cams[i] != null && level.isLoaded(cams[i])) {
+            if (men[i] == null && cams[i] != null && level.isLoaded(cams[i])) {
                 setTally(cams[i], tallyOf(i));
             }
         }
@@ -465,6 +506,11 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             }
         }
         tag.putByteArray("status", status);
+        for (int i = 0; i < SLOTS; i++) {
+            if (men[i] != null) {
+                tag.putUUID("man" + i, men[i]);
+            }
+        }
         putFloats(tag, "pan", pan);
         putFloats(tag, "tilt", tilt);
         putFloats(tag, "zoom", zoom);
@@ -516,6 +562,9 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         }
         byte[] s = tag.getByteArray("status");
         System.arraycopy(s, 0, status, 0, Math.min(s.length, SLOTS));
+        for (int i = 0; i < SLOTS; i++) {
+            men[i] = tag.hasUUID("man" + i) ? tag.getUUID("man" + i) : null;
+        }
         getFloats(tag, "pan", pan);
         getFloats(tag, "tilt", tilt);
         getFloats(tag, "zoom", zoom);

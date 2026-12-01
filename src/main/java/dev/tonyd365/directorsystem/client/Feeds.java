@@ -211,18 +211,39 @@ public final class Feeds {
         if (!(level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
             return;
         }
-        BlockPos p = d.camPos(f.slot);
-        if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
-            f.valid = false;
-            return;
-        }
-        var cstate = level.getBlockState(p);
-        CameraRig rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
         if (marker == null || marker.level() != level) {
             marker = EntityType.MARKER.create(level);
         }
-        double x = rig.lens.x, y = rig.lens.y, z = rig.lens.z;
-        float yaw = rig.yaw, pitch = rig.pitch;
+        double x, y, z;
+        float yaw, pitch, zoom = d.zoom[f.slot];
+        if (d.men[f.slot] != null) {
+            // a handheld camera: the picture comes from the operator's eyes (a little zoomed in, as a camera lens is)
+            var man = level.getPlayerByUUID(d.men[f.slot]);
+            if (man == null || d.status[f.slot] != DeskBlockEntity.OK) {
+                f.valid = false;
+                return;
+            }
+            var eye = man.getEyePosition(1.0F);
+            x = eye.x;
+            y = eye.y;
+            z = eye.z;
+            yaw = man.getViewYRot(1.0F);
+            pitch = man.getViewXRot(1.0F);
+            zoom = 0.2F;
+        } else {
+            BlockPos p = d.camPos(f.slot);
+            if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
+                f.valid = false;
+                return;
+            }
+            var cstate = level.getBlockState(p);
+            CameraRig rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
+            x = rig.lens.x;
+            y = rig.lens.y;
+            z = rig.lens.z;
+            yaw = rig.yaw;
+            pitch = rig.pitch;
+        }
         marker.setPos(x, y, z);
         marker.xo = marker.xOld = x;
         marker.yo = marker.yOld = y;
@@ -239,9 +260,12 @@ public final class Feeds {
         net.minecraft.client.CameraType view = mc.options.getCameraType();
         try {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            // between frames the window's own framebuffer is bound: draw into the main one, or the picture is the last finished frame (hotbar and all)
+            mc.getMainRenderTarget().bindWrite(true);
+            RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             mc.setCameraEntity(marker);
             mc.gameRenderer.setRenderHand(false);
-            mc.options.fov().set(Math.round(70F - 58F * d.zoom[f.slot]));
+            mc.options.fov().set(Math.round(70F - 58F * zoom));
             mc.gameRenderer.renderLevel(1.0F, Util.getNanos(), new PoseStack());
             RenderTarget main = mc.getMainRenderTarget();
             int sw = Math.min(main.width, main.height * 16 / 9), sh = sw * 9 / 16, sx = (main.width - sw) / 2, sy = (main.height - sh) / 2;
