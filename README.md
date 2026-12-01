@@ -56,6 +56,10 @@ There is no cable between a camera and the desk: they are paired over the air wi
 
 ![Slider camera, jib camera, studio cameras, audience screen and multiview screen](docs/images/rigs.png)
 
+### Cameras beyond the view distance
+
+A camera can be up to 512 blocks from its desk. With **Sodium** on the client (optional, client only) the picture of a far camera is drawn from its own chunks: the client asks the server for the 11 x 11 chunks around the camera (block changes, light and actors there arrive live) while the picture is wanted and gives them up about 10 seconds later. Without Sodium such a picture says FAR CAMERAS NEED SODIUM (the vanilla renderer keeps one set of sections around the player). Server config: `remoteChunks`, `remoteRadius` (1 to 7), `remoteCamerasPerPlayer`, `remoteAreasPerServer`, `remoteChunksPerTick`, `remoteReleaseSeconds`, `remoteDeskRange`. Each far area costs about 4 MB of chunk data on the client and the chunks around it on the server.
+
 ### Crane Camera (swung by a person)
 
 A long camera crane: a tall tripod on three castors, a truss arm about 6 blocks long (80 % in front of the fulcrum, 20 % behind), the remote head hanging under the tip, and at the rear counterweights, a control box, a small monitor and a grip bar. Unlike the jib (driven from the desk) the arm is swung by **a person at its rear end**.

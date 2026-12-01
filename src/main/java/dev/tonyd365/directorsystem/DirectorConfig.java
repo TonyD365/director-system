@@ -51,6 +51,20 @@ public final class DirectorConfig {
     public boolean keepCamerasLoaded = true;
     public int maxLoadedCameras = 16;
 
+    /** Server: let clients ask for the chunks around a far camera (the client needs Sodium to draw them). */
+    public boolean remoteChunks = true;
+    /** Chunks around a far camera, in each direction (1..7): radius 5 is 11 x 11 = 121 chunks. */
+    public int remoteRadius = 5;
+    /** Far cameras one player can watch at once, and far areas on the whole server (shared chunks and tickets are counted once). */
+    public int remoteCamerasPerPlayer = 4;
+    public int remoteAreasPerServer = 16;
+    /** Chunk packets sent per tick to one player for far areas. */
+    public int remoteChunksPerTick = 4;
+    /** An area is let go this many seconds after the last time its picture was wanted. */
+    public int remoteReleaseSeconds = 10;
+    /** The desk must be within this many blocks of the player who asks. */
+    public int remoteDeskRange = 128;
+
     private static DirectorConfig instance;
 
     /** The settings, read once (both the game and a dedicated server read config/directorsystem.json). */
@@ -87,6 +101,11 @@ public final class DirectorConfig {
         c.httpFps = Math.max(5, Math.min(60, c.httpFps));
         c.httpCameraFps = Math.max(1, Math.min(60, c.httpCameraFps));
         c.httpQuality = Math.max(1, Math.min(100, c.httpQuality));
+        c.remoteRadius = Math.max(1, Math.min(7, c.remoteRadius));
+        c.remoteCamerasPerPlayer = Math.max(1, Math.min(8, c.remoteCamerasPerPlayer));
+        c.remoteAreasPerServer = Math.max(0, Math.min(64, c.remoteAreasPerServer));
+        c.remoteChunksPerTick = Math.max(1, Math.min(32, c.remoteChunksPerTick));
+        c.remoteReleaseSeconds = Math.max(2, Math.min(300, c.remoteReleaseSeconds));
         c.cameraRange = Math.max(16, Math.min(2048, c.cameraRange));
         c.maxLoadedCameras = Math.max(0, Math.min(256, c.maxLoadedCameras));
         if (Boolean.getBoolean("directorsystem.http")) {

@@ -507,9 +507,21 @@ public final class Feeds {
             zoom = 0.2F;
         } else {
             BlockPos p = d.camPos(f.slot);
-            if (p != null && d.status[f.slot] == DeskBlockEntity.OK && !level.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
-                notice(mc, f, "OUT OF VIEW DISTANCE");   // the server has it, this client does not (beyond the view distance)
-                return;
+            if (p != null && d.status[f.slot] == DeskBlockEntity.OK) {
+                // beyond the view distance the chunks come as a far area (the client asks; Sodium draws them), else the picture says why not
+                if (RemoteClient.isFar(mc, p)) {
+                    if (!RemoteClient.supported()) {
+                        notice(mc, f, "FAR CAMERAS NEED SODIUM");
+                        RemoteClient.hint(mc);
+                        return;
+                    }
+                    RemoteClient.want(f.desk, f.slot);
+                }
+                if (!level.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+                    notice(mc, f, RemoteClient.notice(f.desk, f.slot));
+                    return;
+                }
+                RemoteClient.arrived(f.desk, f.slot);
             }
             if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
                 f.valid = false;
@@ -534,7 +546,7 @@ public final class Feeds {
         lastLens = new Vec3(x, y, z);
         // a camera beyond the view distance has no chunks here: say so, never a black or empty picture
         if (!level.getChunkSource().hasChunk(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4)) {
-            notice(mc, f, "OUT OF VIEW DISTANCE");
+            notice(mc, f, RemoteClient.notice(f.desk, f.slot));
             return;
         }
         marker.setPos(x, y, z);

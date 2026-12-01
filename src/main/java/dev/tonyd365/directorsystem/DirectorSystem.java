@@ -137,6 +137,7 @@ public class DirectorSystem implements ModInitializer {
         DeskNet.register();
         AudioNet.register();
         CraneNet.register();
+        RemoteChunks.register();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(PaMixer::tick);
         // VenueSound's speakers play through Simple Voice Chat: listen to them if it is installed (it is optional)
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("venuesound")) {
