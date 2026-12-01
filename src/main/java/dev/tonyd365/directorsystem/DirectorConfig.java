@@ -81,7 +81,7 @@ public final class DirectorConfig {
                 String text = Files.readString(file);
                 c = gson.fromJson(text, DirectorConfig.class);
                 var json = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
-                if (json.has("httpWidth") && !json.has("httpHeight") && c.httpWidth > 0) {
+                if (json.has("httpWidth") && !json.has("httpHeight") && c.httpWidth > 0 && c.httpWidth != 1280) {   // 1280 was the old default: not a choice
                     c.httpHeight = c.httpWidth * 9 / 16;   // an old file: keep its picture size (snapped below)
                 }
             } else {
