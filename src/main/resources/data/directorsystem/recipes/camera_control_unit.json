@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","pattern":["BBB","RLR","I I"],"key":{"B":{"item":"minecraft:black_concrete"},"R":{"item":"minecraft:redstone"},"L":{"item":"minecraft:lever"},"I":{"item":"minecraft:iron_ingot"}},"result":{"item":"directorsystem:camera_control_unit"}}

@@ -65,7 +65,7 @@ public final class CraneNet {
             return false;
         }
         if (c.operator != null) {
-            p.displayClientMessage(Component.translatable("message.directorsystem.crane.busy"), true);
+            p.displayClientMessage(Component.translatable("message.minecraft_live_director_system.crane.busy"), true);
             return false;
         }
         if (p.isSpectator() || c.getLevel() != p.level() || CraneGeom.gripBox(c.getBlockPos(), c.armYaw, c.armPitch).distanceToSqr(p.getEyePosition()) > 5.0 * 5.0) {
@@ -78,7 +78,7 @@ public final class CraneNet {
         c.operator = p.getUUID();
         HELD.put(p.getUUID(), c);
         c.armYawV = c.armPitchV = 0;
-        p.displayClientMessage(Component.translatable("message.directorsystem.crane.hold"), true);
+        p.displayClientMessage(Component.translatable("message.minecraft_live_director_system.crane.hold"), true);
         broadcast(c);
         return true;
     }
@@ -117,7 +117,7 @@ public final class CraneNet {
         c.setChanged();
         broadcast(c);
         if (p != null && !reason.equals("logged out") && !reason.equals("died")) {
-            p.displayClientMessage(Component.translatable("message.directorsystem.crane.let_go"), true);
+            p.displayClientMessage(Component.translatable("message.minecraft_live_director_system.crane.let_go"), true);
         }
     }
 

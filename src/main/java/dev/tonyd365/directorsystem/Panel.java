@@ -70,7 +70,7 @@ public final class Panel {
         this.rows = rows;
         this.mainCol = mainCol;
         this.tall = tall;
-        File f = new Gson().fromJson(new InputStreamReader(Panel.class.getResourceAsStream("/assets/directorsystem/panel_" + name + ".json")), File.class);
+        File f = new Gson().fromJson(new InputStreamReader(Panel.class.getResourceAsStream("/assets/minecraft_live_director_system/panel_" + name + ".json")), File.class);
         controls = f.controls();
         extras = f.extras();
         plates = f.plates();

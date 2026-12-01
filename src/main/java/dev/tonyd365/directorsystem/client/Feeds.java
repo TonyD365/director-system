@@ -285,7 +285,8 @@ public final class Feeds {
         adapt(ns);
         profReport(ns);
         var level = mc.level;
-        if (drawing || level == null || mc.player == null || skip) {
+        // leaving a world draws a last frame with the level still there but the game mode already gone: no pictures then (the world render would crash)
+        if (drawing || level == null || mc.player == null || mc.gameMode == null || skip) {
             return;
         }
         BlockPos desk = broadcastDesk;

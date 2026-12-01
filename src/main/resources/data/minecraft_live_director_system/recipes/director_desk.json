@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":["GGG","BRB","I I"],"key":{"G":{"item":"minecraft:glass_pane"},"B":{"item":"minecraft:black_concrete"},"R":{"item":"minecraft:redstone"},"I":{"item":"minecraft:iron_ingot"}},"result":{"item":"minecraft_live_director_system:director_desk"}}

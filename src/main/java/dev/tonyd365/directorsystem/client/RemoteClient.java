@@ -81,7 +81,7 @@ public final class RemoteClient {
     public static void hint(Minecraft mc) {
         if (!hinted && mc.gui != null) {
             hinted = true;
-            mc.gui.getChat().addMessage(Component.translatable("message.directorsystem.remote.sodium"));
+            mc.gui.getChat().addMessage(Component.translatable("message.minecraft_live_director_system.remote.sodium"));
         }
     }
 

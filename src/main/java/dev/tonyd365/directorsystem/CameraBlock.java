@@ -73,8 +73,8 @@ public class CameraBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof CameraBlockEntity cam) {
-            String key = cam.desk == null ? "message.directorsystem.camera.unpaired" : "message.directorsystem.camera.paired";
-            player.displayClientMessage(Component.translatable(key, cam.slot + 1, Component.translatable("tally.directorsystem." + state.getValue(TALLY).getSerializedName())), true);
+            String key = cam.desk == null ? "message.minecraft_live_director_system.camera.unpaired" : "message.minecraft_live_director_system.camera.paired";
+            player.displayClientMessage(Component.translatable(key, cam.slot + 1, Component.translatable("tally.minecraft_live_director_system." + state.getValue(TALLY).getSerializedName())), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

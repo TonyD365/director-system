@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2 (unreleased)
+
+- **The mod id and the jar were renamed**: `directorsystem` is now `minecraft_live_director_system` (the jar is `minecraft-live-director-system-<version>+mc1.20.1.jar`; the display name is the same). Worlds saved with 0.1.0-beta.1 are converted when they are opened: its blocks, items and block entities are read under the new id (desks with their pairings, cue texts and presets, cameras, screens, microphones, control units, the items in chests and inventories with their tags). Config: `config/directorsystem.json` is copied to `config/minecraft_live_director_system.json` the first time (the old file is left).
+- **Update the server and the clients together, and delete the old jar** from `mods` (the new one refuses to start next to it and names the conflict).
+- Fixed: leaving a world while pictures were being drawn could crash the game.
+
 ## 0.1.0-beta.1 (2026-12-01)
 
 First version, for Minecraft 1.20.1 (Fabric, client and server).
@@ -15,11 +21,9 @@ First version, for Minecraft 1.20.1 (Fabric, client and server).
 - OBS output over HTTP (off by default, localhost only unless enabled): JPEG, MJPEG and HTML pages for the program and each camera. Pictures are drawn by the client.
 - Consoles are drawn in code and kept in video memory, like StageDesk.
 - Pictures cost less frame rate: a screen or monitor is only drawn while it is in view, faces the player and is near (`feedDistance`); the program camera is drawn 15 times a second, the preview camera 10, every other camera once; one world render per frame at most; all rates drop when the game runs below `targetFps` and rise again with room to spare; `feedQuality` off / low / medium / high.
-- The HTTP output is sharper: 1280 x 720 by default (`httpWidth` 960, 1280 or 1920, `httpQuality` for the JPEG), read back from the GPU without waiting and compressed on another thread. The pictures on screens in the world stay small.
 - VenueSound speakers in the camera microphones (optional, needs a VenueSound with its speaker audio API): what a PA speaker plays is picked up by the microphones in its reach, at (1 - distance / speaker range) times the microphone level, summed and softly limited, one frame every 20 ms per output, in the HTTP sound of each camera and of the program. Screens and headphones do not replay it (the PA already plays it in the room).
 - Crane Camera: a long truss crane whose arm is swung by a person at its rear end (right-click the grip; walk round it and look up or down; scroll zooms, Ctrl or Alt + scroll tilts). Inertia and speed limit on the server, smooth on the client, stops in front of solid blocks, the operator is never moved; the head stays level; the monitor at the rear shows the camera's picture and tally; the desk shows `ARM: MANUAL`.
-- Self-test (`-Pselftest=true`) with 97 checks, including tally colours and right-clicks on the panel.
-- The HTTP pictures come at 30 per second (`httpFps` in `config/directorsystem.json`, 5 to 60) instead of 15 or less, and no longer stay slow once the game has been slow: with a 60 Hz screen the rates of all pictures could only go down.
+- Self-test (`-Pselftest=true`) with 105 checks, including tally colours and right-clicks on the panel.
 - The program over HTTP is 60 pictures a second at 1820 x 1024 by default (`httpHeight` 576, 720, 1024 or 1080 with the width 16:9; `httpFps`; an old `httpWidth` is converted), single cameras 15 a second at 1280 x 720 (`httpCameraFps`). Read-back through a ring of three buffers with fences, compressed on several threads with stb_image_write (`-Pjpeg=imageio` to compare), a frame older than the last one sent is dropped, never sent late; the program rate halves while the game itself runs under 30 fps. `-Pprofile=true` prints where the time goes.
 - Cameras beyond the view distance (far cameras): a client with Sodium asks the server for the chunks around the camera of a picture it wants (radius `remoteRadius` 5 = 121 chunks, at most `remoteCamerasPerPlayer` 4 per player and `remoteAreasPerServer` 16 on the server, `remoteChunksPerTick` 4 chunk packets a tick, let go `remoteReleaseSeconds` 10 s after the last request, the desk within `remoteDeskRange` 128 blocks; all in the server config). The server tells the client the slots of its chunk store first, then sends the chunks, block, block entity, light and entity updates follow; the client keeps far chunks when the vanilla view change would forget them. Without Sodium the picture says FAR CAMERAS NEED SODIUM (one chat hint a session); while the chunks come it says LOADING THE VIEW.
 - Sodium is an optional dependency (client only); the mod works without it.

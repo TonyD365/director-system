@@ -39,7 +39,7 @@ final class BoostNotice {
             // two seconds after joining, so it doesn't drown in the join messages
             if (!told && mc.player != null && ++ticks > 40) {
                 told = true;
-                mc.gui.getChat().addMessage(Component.translatable("message.directorsystem.boost_needed").withStyle(ChatFormatting.GOLD)
+                mc.gui.getChat().addMessage(Component.translatable("message.minecraft_live_director_system.boost_needed").withStyle(ChatFormatting.GOLD)
                         .append(" ").append(Component.literal(LINK).withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true)
                                 .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, LINK)))));
                 DirectorSystem.LOGGER.info("Theatrical is installed without Theatrical Boost: light beams will be missing from camera pictures ({})", LINK);
