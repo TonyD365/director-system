@@ -92,5 +92,6 @@ public class DirectorClient implements ClientModInitializer {
                     }
                 });
         SelfTest.register();
+        HttpFpsTest.register();
     }
 }
