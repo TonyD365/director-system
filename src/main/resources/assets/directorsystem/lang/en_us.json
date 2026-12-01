@@ -6,6 +6,7 @@
   "tally.directorsystem.off": "off",
   "tally.directorsystem.pvw": "preview (green)",
   "tally.directorsystem.pgm": "program (orange)",
+  "message.directorsystem.boost_needed": "Theatrical is installed: install Theatrical Boost on this computer too, or light beams will be missing from camera pictures.",
   "message.directorsystem.camera.paired": "Camera %s, tally: %s",
   "message.directorsystem.camera.unpaired": "Not paired to a desk. Tune a Pairing Remote on a desk, then use it on this camera.",
   "message.directorsystem.remote.tuned": "Remote tuned to this desk",

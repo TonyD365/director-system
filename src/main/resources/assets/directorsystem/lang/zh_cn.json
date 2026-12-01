@@ -6,6 +6,7 @@
   "tally.directorsystem.off": "熄灭",
   "tally.directorsystem.pvw": "预览（绿）",
   "tally.directorsystem.pgm": "播出（橙）",
+  "message.directorsystem.boost_needed": "你装了 Theatrical：这台电脑也必须装 Theatrical Boost，否则摄像机画面里没有光束。",
   "message.directorsystem.camera.paired": "机位 %s，Tally：%s",
   "message.directorsystem.camera.unpaired": "未配对导播台。先在导播台上右键调谐配对遥控器，再对准本机右键。",
   "message.directorsystem.remote.tuned": "遥控器已调谐到这台导播台",
