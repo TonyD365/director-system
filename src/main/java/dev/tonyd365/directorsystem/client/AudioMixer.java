@@ -23,12 +23,12 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The sound of the HTTP output: mixes the sounds the server says the microphones heard into 48 kHz mono 16 bit audio, one
- * stream per camera (bus 0..15) and one for the program (bus 16), in 20 ms chunks. The sounds are decoded from the game's
+ * stream per camera (bus 0..31) and one for the program (bus 32), in 20 ms chunks. The sounds are decoded from the game's
  * own sound files; Minecraft does not give mods its mixed output, so this is a separate, simple mix: no positioning, a
  * single level per sound.
  */
 public final class AudioMixer {
-    public static final int RATE = 48000, CHUNK = 960, BUSES = 17;
+    public static final int RATE = 48000, CHUNK = 960, BUSES = dev.tonyd365.directorsystem.DeskBlockEntity.SLOTS + 1;
 
     private static final class Voice {
         final float[] pcm;

@@ -19,7 +19,8 @@
 
 ## 功能
 
-- **无线摄像机**（每台导播台最多 16 台）：三脚架上的摄像机，发射器顶部和背面有 Tally 灯，会微微发光。
+- **无线摄像机**（每台导播台最多 32 台）：三脚架上的摄像机，发射器顶部和背面有 Tally 灯，会微微发光。
+- **32 路输入：** 导播台每排 16 个按键，加一个 **SHIFT** 键在输入 1-16 和 17-32 之间切换（节目或预览在另一页时它会亮），摄像机控制单元也有自己的 SHIFT；多画面屏分两页，右键多画面屏翻页。旧的 16 路存档原样可用。摄像机距离默认 512 格（服务端 `config/directorsystem.json` 的 `cameraRange`），服务端会为每台已配对摄像机所在区块放一张区块票（`keepCamerasLoaded`，全服最多 `maxLoadedCameras` 台，默认 16，没人在线时释放）；客户端没有该摄像机的区块时，它的画面显示 **OUT OF VIEW DISTANCE**。
 - **导播台：**3×2 格的大控制台，**直接在方块上右键操作**，不需要界面：PGM/PVW 两排各 16 个机位按钮（加黑场）、CUT、AUTO（1 秒叠化）、FTB、T 型推杆（鼠标滚轮或点击）。准星指到控件会显示名称和当前值，按下的按钮在台面上亮起。
 - **摄像机控制：**用 `<` `>` 选机位，点摇杆的某一侧来摇/俯仰，变焦推子（点击或滚轮），HOME 复位，画面随之变化。
 - **播出字幕包装：**下三分之一条（姓名+第二行）、台标、标题卡、滚动字幕条，像信源一样切上切下；每项有开关、颜色按钮和文字框（点文字区输入）。
@@ -34,7 +35,7 @@
 
 ## OBS（HTTP）
 
-默认关闭。在 `config/directorsystem.json` 里设 `"httpEnabled": true`（端口 `httpPort`，默认 8765）后重启。默认只监听 `127.0.0.1`，设 `"httpAllowNetwork": true` 才对局域网开放。`/program.html` 和 `/camera/N.html`（N 为 1 到 16）给 OBS 的浏览器源；`.mjpg` 是 MJPEG 流（媒体源）；`.jpg` 是单张快照。播出画面带字幕包装，机位画面是干净的。HTTP 画面默认 1280×720（`httpWidth`：960、1280 或 1920；`httpQuality`：JPEG 质量）。世界里屏幕和监视器上的画面只在你看得到、够近（`feedDistance`，64 格）且朝向你时才绘制，游戏帧率低于 `targetFps`（60）时自动降低刷新率；`feedQuality` 可设 `off`、`low`、`medium`、`high`。
+默认关闭。在 `config/directorsystem.json` 里设 `"httpEnabled": true`（端口 `httpPort`，默认 8765）后重启。默认只监听 `127.0.0.1`，设 `"httpAllowNetwork": true` 才对局域网开放。`/program.html` 和 `/camera/N.html`（N 为 1 到 32）给 OBS 的浏览器源；`.mjpg` 是 MJPEG 流（媒体源）；`.jpg` 是单张快照。播出画面带字幕包装，机位画面是干净的。HTTP 画面默认 1280×720（`httpWidth`：960、1280 或 1920；`httpQuality`：JPEG 质量）。世界里屏幕和监视器上的画面只在你看得到、够近（`feedDistance`，64 格）且朝向你时才绘制，游戏帧率低于 `targetFps`（60）时自动降低刷新率；`feedQuality` 可设 `off`、`low`、`medium`、`high`。
 
 ## 怎么用
 

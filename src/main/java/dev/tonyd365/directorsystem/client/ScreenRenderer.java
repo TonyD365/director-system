@@ -25,6 +25,10 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity> {
     public ScreenRenderer(BlockEntityRendererProvider.Context ctx) {
     }
 
+    private static int pageOf(ScreenBlockEntity be) {
+        return be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d ? d.mvPage : 0;
+    }
+
     @Override
     public boolean shouldRenderOffScreen(ScreenBlockEntity be) {
         return false;
@@ -60,11 +64,11 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity> {
         }
         Feeds.Feed feed;
         if (be.getBlockState().getBlock() instanceof ScreenBlock sb && sb.multiview) {
-            feed = Feeds.multiview(be.desk, seen);
+            feed = Feeds.multiview(be.desk, pageOf(be), seen);
         } else if (be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d && d.screenSrc == 1 && d.pvw >= 0) {
             feed = Feeds.camera(be.desk, d.pvw, seen);
         } else if (be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d2 && d2.screenSrc == 2) {
-            feed = Feeds.multiview(be.desk, seen);
+            feed = Feeds.multiview(be.desk, pageOf(be), seen);
         } else {
             feed = Feeds.program(be.desk, seen);
         }

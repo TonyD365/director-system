@@ -113,9 +113,12 @@ public class DirectorSystem implements ModInitializer {
                         out.accept(i);
                     }
                 }).build());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(CameraTickets::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> CameraTickets.releaseAll());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, world) -> {
             if (be instanceof DeskBlockEntity d) {
                 AudioRelay.DESKS.add(d);
+                CameraTickets.sync(d);
             } else if (be instanceof MicrophoneBlockEntity m) {
                 AudioRelay.MICS.add(m);
             } else if (be instanceof ScreenBlockEntity sc) {
@@ -123,10 +126,14 @@ public class DirectorSystem implements ModInitializer {
             }
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, world) -> {
+            if (be instanceof DeskBlockEntity d) {
+                CameraTickets.release(d);
+            }
             AudioRelay.DESKS.remove(be);
             AudioRelay.MICS.remove(be);
             AudioRelay.SCREENS.remove(be);
         });
+        DirectorConfig.get();   // writes config/directorsystem.json with its defaults on a first start, on a server too
         DeskNet.register();
         AudioNet.register();
         CraneNet.register();

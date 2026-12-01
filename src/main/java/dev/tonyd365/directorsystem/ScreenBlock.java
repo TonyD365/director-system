@@ -54,7 +54,11 @@ public class ScreenBlock extends BaseEntityBlock {
         if (player.getItemInHand(hand).getItem() instanceof RemoteItem || !(level.getBlockEntity(pos) instanceof ScreenBlockEntity se)) {
             return net.minecraft.world.InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide && multiview && se.desk != null && level.getBlockEntity(se.desk) instanceof DeskBlockEntity d) {
+            // a multiview screen has no sound: a right-click turns its page (cameras 1-16 / 17-32), for every multiview screen of the desk
+            d.toggleMvPage();
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.directorsystem.multiview.page", d.mvPage * DeskBlockEntity.KEYS + 1, d.mvPage * DeskBlockEntity.KEYS + DeskBlockEntity.KEYS), true);
+        } else if (!level.isClientSide) {
             se.muted = !se.muted;
             se.setChanged();
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable(se.muted ? "message.directorsystem.screen.muted" : "message.directorsystem.screen.sound"), true);

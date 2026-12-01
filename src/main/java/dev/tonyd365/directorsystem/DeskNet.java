@@ -13,7 +13,34 @@ public final class DeskNet {
     public static final ResourceLocation HOLD = DirectorSystem.id("desk_hold");
     public static final ResourceLocation TEXT = DirectorSystem.id("desk_text");
 
+    /** Server to client: the rigs that moved this tick (slot and the four values each), not the whole desk. */
+    public static final ResourceLocation RIGS = DirectorSystem.id("desk_rigs");
+    /** Rig packets sent (for the self-test). */
+    public static volatile int rigPackets;
+
     private DeskNet() {
+    }
+
+    public static void sendRigs(DeskBlockEntity d, int mask) {
+        if (!(d.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) || mask == 0) {
+            return;
+        }
+        for (var p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(sl, d.getBlockPos())) {
+            var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+            buf.writeBlockPos(d.getBlockPos());
+            buf.writeVarInt(Integer.bitCount(mask));
+            for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                if ((mask >> i & 1) != 0) {
+                    buf.writeByte(i);
+                    buf.writeFloat(d.pan[i]);
+                    buf.writeFloat(d.tilt[i]);
+                    buf.writeFloat(d.zoom[i]);
+                    buf.writeFloat(d.track[i]);
+                }
+            }
+            ServerPlayNetworking.send(p, RIGS, buf);
+            rigPackets++;
+        }
     }
 
     public static void writeScroll(FriendlyByteBuf buf, BlockPos main, Vec3 hit, int dir) {

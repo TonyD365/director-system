@@ -31,6 +31,22 @@ public final class DirectorConfig {
     /** JPEG quality of the HTTP pictures, 1..100. */
     public int httpQuality = 90;
 
+    /** Server: how far (blocks) a camera may be from its desk and still have signal. */
+    public int cameraRange = 512;
+    /** Server: keep the chunk of every paired camera loaded (needed beyond the view distance), and for at most this many cameras on the server. */
+    public boolean keepCamerasLoaded = true;
+    public int maxLoadedCameras = 16;
+
+    private static DirectorConfig instance;
+
+    /** The settings, read once (both the game and a dedicated server read config/directorsystem.json). */
+    public static synchronized DirectorConfig get() {
+        if (instance == null) {
+            instance = load();
+        }
+        return instance;
+    }
+
     public static DirectorConfig load() {
         Path file = FabricLoader.getInstance().getConfigDir().resolve("directorsystem.json");
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -44,6 +60,8 @@ public final class DirectorConfig {
         } catch (Exception e) {
             DirectorSystem.LOGGER.warn("Could not read {}: {}", file, e.toString());
         }
+        c.cameraRange = Math.max(16, Math.min(2048, c.cameraRange));
+        c.maxLoadedCameras = Math.max(0, Math.min(256, c.maxLoadedCameras));
         if (Boolean.getBoolean("directorsystem.http")) {
             c.httpEnabled = true;
             c.httpPort = Integer.getInteger("directorsystem.httpPort", c.httpPort);

@@ -18,9 +18,13 @@ import java.util.Arrays;
  * presets (the desk stores them; a camera control unit steers them). It sets every paired camera's tally light.
  */
 public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
-    public static final int SLOTS = 16, PRESETS = 8;
-    /** How far (in blocks) a transmitter reaches the desk. */
-    public static final int RANGE = 64;
+    public static final int SLOTS = 32, PRESETS = 8;
+    /** Keys per page on the desk and the control unit: SHIFT swaps between inputs 1-16 and 17-32. */
+    public static final int KEYS = 16;
+    /** How far (in blocks) a transmitter reaches the desk: the server's {@code cameraRange}. */
+    public static int range() {
+        return DirectorConfig.get().cameraRange;
+    }
     public static final int[] MIX_LENGTHS = {10, 20, 40, 60};
     public static final byte NONE = 0, OK = 1, LOST = 2;
     /** Preset move speed per tick: degrees for pan and tilt, fraction for zoom and track; slow, medium, fast. */
@@ -57,6 +61,8 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     public final boolean[] micOn = new boolean[SLOTS], extOn = new boolean[SLOTS];
     public final float[] micLevel = new float[SLOTS];
     public int ctrlSel, speed = 1;
+    /** Which page of inputs the desk keys, the control unit's keys and the multiview screens show: 0 = 1-16, 1 = 17-32. */
+    public int page, ctrlPage, mvPage;
     public boolean storeArmed;
     private int age;
 
@@ -141,6 +147,31 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             tbar = v;
         }
         changed();
+    }
+
+    /** The input a desk key stands for on the page showing now (the 17th key is black). */
+    public int slotOfKey(int key) {
+        return key >= KEYS ? -1 : page * KEYS + key;
+    }
+
+    public void togglePage() {
+        page = (page + 1) % (SLOTS / KEYS);
+        changed();
+    }
+
+    public void toggleCtrlPage() {
+        ctrlPage = (ctrlPage + 1) % (SLOTS / KEYS);
+        changed();
+    }
+
+    public void toggleMvPage() {
+        mvPage = (mvPage + 1) % (SLOTS / KEYS);
+        changed();
+    }
+
+    /** SHIFT lights when PGM or PVW (or the mix) is on the page that is not showing. */
+    public boolean shiftLit() {
+        return (pgm >= 0 && pgm / KEYS != page) || (pvw >= 0 && pvw / KEYS != page);
     }
 
     public void setPgm(int slot) {
@@ -320,10 +351,15 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         return Math.abs(target - cur) <= step ? target : cur + Math.signum(target - cur) * step;
     }
 
+    /** The inputs whose rig moved in the last tick (only these are sent to the clients). */
+    private int movedMask;
+
     private boolean moveRigs() {
         boolean moved = false;
+        movedMask = 0;
         for (int i = 0; i < SLOTS; i++) {
             if (pan[i] != tPan[i] || tilt[i] != tTilt[i] || zoom[i] != tZoom[i] || track[i] != tTrack[i]) {
+                movedMask |= 1 << i;
                 pan[i] = approach(pan[i], tPan[i], DEG[speed]);
                 tilt[i] = approach(tilt[i], tTilt[i], DEG[speed]);
                 zoom[i] = approach(zoom[i], tZoom[i], FRAC[speed]);
@@ -393,7 +429,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
 
     private byte handheldStatus(int i) {
         var p = level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(men[i]);
-        if (p == null || p.level() != level || p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5) > (double) RANGE * RANGE) {
+        if (p == null || p.level() != level || p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5) > (double) range() * range()) {
             return LOST;
         }
         return HandheldCameraItem.pairedWith(p.getMainHandItem(), worldPosition, i) || HandheldCameraItem.pairedWith(p.getOffhandItem(), worldPosition, i) ? OK : LOST;
@@ -441,6 +477,17 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         applyTally();
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        if (!level.isClientSide) {
+            CameraTickets.sync(this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && !level.isClientSide) {
+            CameraTickets.release(this);
+        }
     }
 
     private void refreshStatus() {
@@ -456,7 +503,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
                 cams[i] = null;
                 status[i] = NONE;
             } else {
-                status[i] = p.distSqr(worldPosition) <= (double) RANGE * RANGE ? OK : LOST;
+                status[i] = p.distSqr(worldPosition) <= (double) range() * range() ? OK : LOST;
             }
         }
     }
@@ -485,7 +532,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             be.changed();
         } else if (moved) {
             be.setChanged();
-            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            DeskNet.sendRigs(be, be.movedMask);
         } else if (++be.age % 20 == 0) {
             byte[] before = be.status.clone();
             be.refreshStatus();
@@ -493,6 +540,16 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
             if (!Arrays.equals(before, be.status)) {
                 be.changed();
             }
+        }
+    }
+
+    /** The clients' copy of a moving rig (from the server's delta packet). */
+    public void applyRig(int slot, float p, float t, float z, float tr) {
+        if (slot >= 0 && slot < SLOTS) {
+            pan[slot] = p;
+            tilt[slot] = t;
+            zoom[slot] = z;
+            track[slot] = tr;
         }
     }
 
@@ -528,6 +585,9 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         tag.putInt("mixLen", mixLen);
         tag.putFloat("tbar", tbar);
         tag.putInt("ctrlSel", ctrlSel);
+        tag.putInt("page", page);
+        tag.putInt("ctrlPage", ctrlPage);
+        tag.putInt("mvPage", mvPage);
         tag.putInt("speed", speed);
         tag.putBoolean("storeArmed", storeArmed);
         tag.putInt("screenSrc", screenSrc);
@@ -587,6 +647,9 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         mixLen = tag.contains("mixLen") ? tag.getInt("mixLen") : 20;
         tbar = tag.getFloat("tbar");
         ctrlSel = Math.floorMod(tag.getInt("ctrlSel"), SLOTS);
+        page = Math.floorMod(tag.getInt("page"), SLOTS / KEYS);
+        ctrlPage = Math.floorMod(tag.getInt("ctrlPage"), SLOTS / KEYS);
+        mvPage = Math.floorMod(tag.getInt("mvPage"), SLOTS / KEYS);
         speed = Math.max(0, Math.min(2, tag.contains("speed") ? tag.getInt("speed") : 1));
         storeArmed = tag.getBoolean("storeArmed");
         screenSrc = tag.getInt("screenSrc");

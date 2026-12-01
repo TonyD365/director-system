@@ -41,5 +41,6 @@
   "block.directorsystem.crane_camera": "Crane Camera",
   "message.directorsystem.crane.hold": "Holding the crane: walk round it to swing, look up or down to lift, scroll to zoom (Ctrl + scroll to tilt). Right-click or sneak to let go.",
   "message.directorsystem.crane.let_go": "You let go of the crane; it stays where it is.",
-  "message.directorsystem.crane.busy": "Someone else is holding the crane."
+  "message.directorsystem.crane.busy": "Someone else is holding the crane.",
+  "message.directorsystem.multiview.page": "Multiview page: cameras %s to %s"
 }

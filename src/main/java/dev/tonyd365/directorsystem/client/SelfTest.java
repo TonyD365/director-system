@@ -477,6 +477,7 @@ final class SelfTest {
             case 404 -> new Thread(() -> paTests(server, level)).start();
             case 570 -> new Thread(() -> {
                 try {
+                    slotTests(mc, server, level);
                     craneTests(mc, server, level);
                 } catch (Throwable t) {
                     check("crane: " + t, false);
@@ -553,6 +554,195 @@ final class SelfTest {
             log(String.format("BENCH %-30s %6.1f fps | %5.1f world renders/s | %5.2f ms per world render", names[sc], fr / sec, rn / sec,
                     rn > 0 ? (Feeds.worldNanos - n0) / 1e6 / rn : 0.0) + " wanted: " + Feeds.wantedNow());
         }
+    }
+
+    // ---- 32 inputs, 512 blocks, chunk tickets ----
+
+    private static int ticketsAt(ServerLevel level, BlockPos camera) {
+        var tickets = ((dev.tonyd365.directorsystem.mixin.DistanceManagerAccessor) ((dev.tonyd365.directorsystem.mixin.ServerChunkCacheAccessor) level.getChunkSource()).directorsystem$distanceManager()).directorsystem$tickets();
+        var set = tickets.get(new net.minecraft.world.level.ChunkPos(camera).toLong());
+        int n = 0;
+        if (set != null) {
+            for (var t : set) {
+                if (t.getType() == CameraTickets.TYPE) {
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static void slotTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level) throws Exception {
+        BlockPos dp = new BlockPos(-44, y, 66);
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        var d = onServer(server, () -> {
+            for (int x = -60; x <= -20; x++) {
+                for (int z = 56; z <= 70; z++) {
+                    level.setBlockAndUpdate(new BlockPos(x, y - 1, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                    for (int h = 0; h < 4; h++) {
+                        level.setBlockAndUpdate(new BlockPos(x, y + h, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            place(level, DirectorSystem.DESK, dp, Direction.SOUTH);
+            ((ConsoleBlock) DirectorSystem.DESK).setPlacedBy(level, dp, DirectorSystem.DESK.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH), null, ItemStack.EMPTY);
+            var desk = (DeskBlockEntity) level.getBlockEntity(dp);
+            for (int i = 0; i < 20; i++) {
+                BlockPos cp = new BlockPos(-58 + i * 2, y, 58);
+                level.setBlockAndUpdate(cp, DirectorSystem.CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+                desk.togglePair(cp);
+            }
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, -44.5, y, 62.5, 180F, 20F);
+            return desk;
+        });
+        ticks(5);
+        int paired = onServer(server, () -> {
+            int n = 0;
+            for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                n += d.camPos(i) != null && d.status[i] == DeskBlockEntity.OK ? 1 : 0;
+            }
+            return n;
+        });
+        check("32 inputs: twenty cameras paired to one desk (" + paired + " with signal)", paired == 20);
+        var r = onServer(server, () -> {
+            DeskControls.press(d, Panel.DESK.byId("pgm.2"), new Panel.Pt(0, 0));
+            int first = d.pgm;
+            DeskControls.press(d, Panel.DESK.byId("shift"), new Panel.Pt(0, 0));
+            boolean lit = d.shiftLit();
+            DeskControls.press(d, Panel.DESK.byId("pgm.3"), new Panel.Pt(0, 0));
+            int second = d.pgm;
+            boolean litAfter = d.shiftLit();
+            var s = level.getBlockState(d.camPos(19));
+            boolean tally = s.getValue(CameraBlock.TALLY) == Tally.PGM;
+            DeskControls.press(d, Panel.DESK.byId("shift"), new Panel.Pt(0, 0));
+            boolean litBack = d.shiftLit();
+            DeskControls.press(d, Panel.DESK.byId("shift"), new Panel.Pt(0, 0));
+            return new Object[] {first, lit, second, litAfter, tally, litBack, d.page};
+        });
+        check("32 inputs: key 3 is camera 3, SHIFT lights while program is on the other page, SHIFT then key 4 is camera 20 on program with its tally lit and SHIFT dark " + java.util.Arrays.toString(r),
+                (int) r[0] == 2 && (boolean) r[1] && (int) r[2] == 19 && !(boolean) r[3] && (boolean) r[4] && (boolean) r[5] && (int) r[6] == 1);
+        onServer(server, () -> {
+            DeskControls.press(d, Panel.DESK.byId("shift"), new Panel.Pt(0, 0));
+            return null;
+        });
+        // a desk saved by an older version (16 inputs) loads unchanged
+        var oldTag = onServer(server, () -> {
+            d.pan[3] = 12F;
+            d.micLevel[5] = 0.3F;
+            var tag = d.saveWithFullMetadata();
+            long[] cams = tag.getLongArray("cams");
+            tag.putLongArray("cams", java.util.Arrays.copyOf(cams, 16));
+            tag.putByteArray("status", java.util.Arrays.copyOf(tag.getByteArray("status"), 16));
+            for (String k : new java.util.ArrayList<>(tag.getAllKeys())) {
+                if (k.matches("(micOn|extOn|man)(1[6-9]|2\\d|3[01])") || k.matches("preset(1[6-9]|2\\d|3[01])_\\d") || k.equals("page") || k.equals("ctrlPage") || k.equals("mvPage")) {
+                    tag.remove(k);
+                }
+            }
+            for (String k : new String[] {"pan", "tilt", "zoom", "track", "tPan", "tTilt", "tZoom", "tTrack", "micLevel"}) {
+                var t = tag.getCompound(k);
+                for (int i = 16; i < 32; i++) {
+                    t.remove(Integer.toString(i));
+                }
+            }
+            return tag;
+        });
+        var old = new DeskBlockEntity(dp, level.getBlockState(dp));
+        old.load(oldTag);
+        boolean same = old.pan[3] == 12F && old.micLevel[5] == 0.3F && old.camPos(0) != null && old.camPos(15) != null && old.camPos(16) == null && old.status[16] == DeskBlockEntity.NONE && old.page == 0;
+        check("32 inputs: a desk saved with 16 inputs loads unchanged (the new inputs empty)", same);
+        check("chunk tickets: no more than maxLoadedCameras cameras are kept loaded (" + CameraTickets.count() + " of 20 paired, limit " + DirectorConfig.get().maxLoadedCameras + ")", CameraTickets.count() == 16);
+        DirectorConfig.get().maxLoadedCameras = 64;
+        // 512 blocks: a camera 440 blocks away has signal, one 600 blocks away does not; its chunk is kept loaded by a ticket that goes when it is unpaired
+        BlockPos far = new BlockPos(396, y, 66), tooFar = new BlockPos(-700, y, 66);
+        var res = onServer(server, () -> {
+            for (BlockPos p : new BlockPos[] {far, tooFar}) {
+                level.getChunk(p);
+                level.setBlockAndUpdate(p, DirectorSystem.CAMERA.defaultBlockState());
+            }
+            int a = d.togglePair(far), b = d.togglePair(tooFar);
+            return new int[] {a, b, d.status[Math.max(a, 0)], b >= 0 ? d.status[b] : -9, ticketsAt(level, far), CameraTickets.holds(level, far) ? 1 : 0};
+        });
+        check("512 blocks: a camera 440 blocks away has signal (status " + res[2] + ")", res[0] >= 0 && res[2] == DeskBlockEntity.OK);
+        check("512 blocks: a camera 760 blocks away is out of range (status " + res[3] + ")", res[1] >= 0 && res[3] == DeskBlockEntity.LOST);
+        check("chunk tickets: the far camera's chunk is held by a ticket (" + res[4] + ")", res[4] == 1 && res[5] == 1);
+        var rel = onServer(server, () -> {
+            d.unpair(far);
+            int afterUnpair = ticketsAt(level, far);
+            d.togglePair(far);
+            int again = ticketsAt(level, far);
+            level.setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());   // broken: the block entity goes, the desk lets go
+            level.getChunkSource().tick(() -> true, true);
+            return new int[] {afterUnpair, again, ticketsAt(level, far)};
+        });
+        check("chunk tickets: the ticket goes when its camera is unpaired (" + rel[0] + "), is made again when paired (" + rel[1] + ") and goes when the camera is broken (" + rel[2] + ")", rel[0] == 0 && rel[1] == 1 && rel[2] == 0);
+        var restart = onServer(server, () -> {
+            level.setBlockAndUpdate(far, DirectorSystem.CAMERA.defaultBlockState());
+            d.togglePair(far);
+            int before = ticketsAt(level, far);
+            CameraTickets.releaseAll();   // what a restart does to tickets: they are not saved
+            int gone = ticketsAt(level, far);
+            CameraTickets.sync(d);        // and what a desk does when it loads: the cameras it saved
+            int back = ticketsAt(level, far);
+            CameraTickets.release(d);     // the desk unloaded or broken
+            int released = ticketsAt(level, far);
+            CameraTickets.sync(d);
+            return new int[] {before, gone, back, released};
+        });
+        check("chunk tickets: after a restart (tickets not saved) the desk makes them again from its saved cameras, and none outlives its desk " + java.util.Arrays.toString(restart),
+                restart[0] == 1 && restart[1] == 0 && restart[2] == 1 && restart[3] == 0);
+        // a camera whose chunk the client does not have says so in its picture
+        onServer(server, () -> {
+            d.setPgm(d.slotOfKey(0) + (d.page * 0));
+            for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                if (far.equals(d.camPos(i))) {
+                    d.setPgm(i);
+                }
+            }
+            return null;
+        });
+        ticks(25);
+        fetchBytes("/program.jpg");
+        ticks(25);
+        var pic = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+        int notice = 0, dark = 0;
+        for (int yy = 0; yy < pic.getHeight(); yy += 2) {
+            for (int xx = 0; xx < pic.getWidth(); xx += 2) {
+                int px = pic.getRGB(xx, yy), rr = px >> 16 & 255, gg = px >> 8 & 255, bb = px & 255;
+                notice += rr > 200 && gg > 120 && gg < 200 && bb < 140 ? 1 : 0;
+                dark += rr < 30 && gg < 30 && bb < 40 ? 1 : 0;
+            }
+        }
+        check("far camera: its picture says OUT OF VIEW DISTANCE where the client has no chunks (" + notice + " text pixels, " + dark + " dark)", notice > 100 && dark > pic.getWidth() * pic.getHeight() / 8);
+        // a multiview screen turns its page for every multiview screen of the desk, without being muted
+        var mv = onServer(server, () -> {
+            BlockPos sp = new BlockPos(-40, y + 1, 60);
+            level.setBlockAndUpdate(sp, DirectorSystem.MULTIVIEW.defaultBlockState().setValue(ScreenBlock.FACING, Direction.SOUTH));
+            var se = (ScreenBlockEntity) level.getBlockEntity(sp);
+            se.link(dp);
+            int before = d.mvPage;
+            level.getBlockState(sp).use(level, player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(sp), Direction.SOUTH, sp, false));
+            return new Object[] {before, d.mvPage, se.muted};
+        });
+        check("multiview: a right-click on a multiview screen turns its page (" + java.util.Arrays.toString(mv) + ")", (int) mv[0] == 0 && (int) mv[1] == 1 && !(boolean) mv[2]);
+        // only the rigs that moved are sent
+        int rigs0 = DeskNet.rigPackets;
+        onServer(server, () -> {
+            d.recall(0, 0);
+            d.rig(2, 40F, 10F, 0.5F, Float.NaN);
+            d.tPan[2] = 0;
+            return null;
+        });
+        ticks(30);
+        check("sync: a moving rig is sent as a small packet for the slots that moved, not the whole desk (" + (DeskNet.rigPackets - rigs0) + " packets)", DeskNet.rigPackets > rigs0);
+        onServer(server, () -> {
+            for (var p : new BlockPos[] {far, tooFar}) {
+                d.unpair(p);
+            }
+            level.removeBlock(dp, false);
+            return null;
+        });
     }
 
     // ---- the crane camera ----
@@ -723,18 +913,19 @@ final class SelfTest {
         var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
         check("crane: changing dimension lets go", nether != null && "changed dimension".equals(CraneNet.releaseReason(c, net.fabricmc.fabric.api.entity.FakePlayer.get(nether))));
         // unattended: it stays, survives saving and reloading, and nobody holds it afterwards
-        float ys = c.armYaw, ps = c.armPitch;
         onServer(server, () -> CraneNet.grab(c, player));
-        var tag = onServer(server, () -> c.saveWithFullMetadata());
+        var saved = onServer(server, () -> new Object[] {c.saveWithFullMetadata(), c.armYaw, c.armPitch});
+        var tag = (net.minecraft.nbt.CompoundTag) saved[0];
+        float ys = (float) saved[1], ps = (float) saved[2];
         var copy = new CameraBlockEntity(cp, c.getBlockState());
         copy.load(tag);
         check("crane: saved and loaded again it keeps its arm (yaw " + copy.armYaw + " pitch " + copy.armPitch + ") and nobody holds it", Math.abs(copy.armYaw - ys) < 1e-4 && Math.abs(copy.armPitch - ps) < 1e-4 && copy.operator == null);
-        onServer(server, () -> {
+        float[] left = onServer(server, () -> {
             CraneNet.release(c, player, "let go");
-            return null;
+            return new float[] {c.armYaw, c.armPitch};
         });
         ticks(40);
-        check("crane: unattended the arm stays where it was left", c.armYaw == ys && c.armPitch == ps && c.armYawV == 0 && c.armPitchV == 0);
+        check("crane: unattended the arm stays where it was left", c.armYaw == left[0] && c.armPitch == left[1] && c.armYawV == 0 && c.armPitchV == 0);
         // the head keeps its level whatever the arm's pitch, and turns with the arm's yaw
         boolean level1 = true;
         double dyRef = Double.NaN;

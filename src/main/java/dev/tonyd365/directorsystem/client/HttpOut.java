@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 
 /**
  * The OBS output (client side, off by default): /program.jpg and /program.mjpg for the program picture, /camera/N.jpg
- * and /camera/N.mjpg (N = 1..16) for a clean camera picture, /program.html and /camera/N.html as pages for an OBS Browser source.
+ * and /camera/N.mjpg (N = 1..32) for a clean camera picture, /program.html and /camera/N.html as pages for an OBS Browser source.
  * The picture is drawn by this game (see {@link Feeds}) for the desk nearest to the player.
  */
 final class HttpOut {
@@ -56,7 +56,7 @@ final class HttpOut {
         try {
             if (path.equals("/")) {
                 StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif'><h3>Minecraft Live Director System</h3><ul><li><a href='/program.html'>program</a> (<a href='/program.jpg'>jpg</a>, <a href='/program.mjpg'>mjpg</a>, <a href='/program.wav'>wav sound</a>)</li>");
-                for (int i = 1; i <= 16; i++) {
+                for (int i = 1; i <= dev.tonyd365.directorsystem.DeskBlockEntity.SLOTS; i++) {
                     sb.append("<li><a href='/camera/").append(i).append(".html'>camera ").append(i).append("</a> (<a href='/camera/").append(i).append(".jpg'>jpg</a>)</li>");
                 }
                 send(ex, 200, "text/html", sb.append("</ul></body></html>").toString().getBytes(StandardCharsets.UTF_8));
@@ -70,7 +70,7 @@ final class HttpOut {
                     return;
                 }
                 slot = Integer.parseInt(path.substring(8, path.indexOf('.', 8))) - 1;
-                if (slot < 0 || slot > 15) {
+                if (slot < 0 || slot >= dev.tonyd365.directorsystem.DeskBlockEntity.SLOTS) {
                     send(ex, 404, "text/plain", "no such camera".getBytes());
                     return;
                 }

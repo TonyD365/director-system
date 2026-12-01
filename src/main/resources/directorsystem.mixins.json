@@ -13,6 +13,6 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "ServerLevelMixin"
+    "ServerLevelMixin","DistanceManagerAccessor","ServerChunkCacheAccessor"
   ]
 }

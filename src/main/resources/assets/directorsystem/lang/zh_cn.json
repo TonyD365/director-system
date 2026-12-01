@@ -41,5 +41,6 @@
   "block.directorsystem.crane_camera": "摇臂摄像机",
   "message.directorsystem.crane.hold": "已握住摇臂：绕着它走动来转向，抬头低头来升降，滚轮变焦（Ctrl + 滚轮俯仰）。再次右键或潜行即松手。",
   "message.directorsystem.crane.let_go": "你松开了摇臂，它停在原处。",
-  "message.directorsystem.crane.busy": "有人正握着这台摇臂。"
+  "message.directorsystem.crane.busy": "有人正握着这台摇臂。",
+  "message.directorsystem.multiview.page": "多画面页：机位 %s 到 %s"
 }

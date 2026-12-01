@@ -31,6 +31,21 @@ public class DirectorClient implements ClientModInitializer {
                 Cranes.LIST.add(c);
             }
         });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.DeskNet.RIGS, (client, handler, buf, sender) -> {
+            var pos = buf.readBlockPos();
+            int n = buf.readVarInt();
+            float[][] v = new float[n][5];
+            for (int k = 0; k < n; k++) {
+                v[k] = new float[] {buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()};
+            }
+            client.execute(() -> {
+                if (client.level != null && client.level.getBlockEntity(pos) instanceof DeskBlockEntity d) {
+                    for (float[] r : v) {
+                        d.applyRig((int) r[0], r[1], r[2], r[3], r[4]);
+                    }
+                }
+            });
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.CraneNet.STATE, (client, handler, buf, sender) -> {
             var pos = buf.readBlockPos();
             float yaw = buf.readFloat(), pitch = buf.readFloat();

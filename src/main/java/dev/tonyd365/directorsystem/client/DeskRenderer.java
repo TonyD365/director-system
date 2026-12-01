@@ -89,9 +89,9 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
 
     private static Object key(DeskBlockEntity d, int light) {
         StringBuilder sb = new StringBuilder();
-        sb.append(light).append('|').append(d.pgm).append(',').append(d.pvw).append(',').append(d.mix > 0).append(',').append(Math.round(d.tbar * 50)).append(',').append(d.mixLen).append(',').append(d.screenSrc);
+        sb.append(light).append('|').append(d.page).append(d.mvPage).append(d.ctrlPage).append(d.pgm).append(',').append(d.pvw).append(',').append(d.mix > 0).append(',').append(Math.round(d.tbar * 50)).append(',').append(d.mixLen).append(',').append(d.screenSrc);
         sb.append(Arrays.toString(d.gfxOn)).append(Arrays.toString(d.gfxColor)).append(Arrays.toString(d.status));
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
             sb.append(d.tallyOf(i).ordinal());
         }
         sb.append(String.join("\n", d.text)).append(d.cueSel).append(',').append(d.cueOn).append(Arrays.deepToString(d.cues));
@@ -104,12 +104,15 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         ConsoleGfx.base(g, panel, c -> {
             String[] id = c.id().split("\\.");
             switch (id[0]) {
+                case "shift" -> {
+                    return d.shiftLit() ? ConsoleGfx.ORANGE : -1;
+                }
                 case "pgm" -> {
-                    int slot = Integer.parseInt(id[1]) == 16 ? -1 : Integer.parseInt(id[1]);
+                    int slot = d.slotOfKey(Integer.parseInt(id[1]));
                     return d.pgm == slot || (mixing && d.pvw == slot && slot >= 0) ? ConsoleGfx.ORANGE : -1;
                 }
                 case "pvw" -> {
-                    int slot = Integer.parseInt(id[1]) == 16 ? -1 : Integer.parseInt(id[1]);
+                    int slot = d.slotOfKey(Integer.parseInt(id[1]));
                     return d.pvw == slot ? ConsoleGfx.GREEN : -1;
                 }
                 case "auto" -> {
@@ -146,6 +149,9 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
                     return -1;
                 }
             }
+        }, c -> {
+            String[] id = c.id().split("\\.");
+            return (id[0].equals("pgm") || id[0].equals("pvw")) && !id[1].equals("16") ? String.valueOf(d.page * DeskBlockEntity.KEYS + Integer.parseInt(id[1]) + 1) : c.text();
         });
         double top = ConsoleGfx.KEY_Y + ConsoleGfx.PLATE_H + 0.7;
         ConsoleGfx.handle(g, panel.byId("tbar"), d.tbar, 16, 4);
@@ -194,8 +200,9 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
                 g.faceText(d.cues[i][1].isEmpty() ? d.cues[i][3] : d.cues[i][1], 656, fy(y + 19), PLANE + 0.2, 0.85, 0xFFB0B6C4);
             }
         }
-        for (int i = 0; i < 16; i++) {
-            double x = GX + (i % 8) * (CW + GAP), y = GY + (i / 8) * (CH + GAP);
+        for (int k = 0; k < DeskBlockEntity.KEYS; k++) {
+            int i = d.page * DeskBlockEntity.KEYS + k;
+            double x = GX + (k % 8) * (CW + GAP), y = GY + (k / 8) * (CH + GAP);
             boolean ok = d.status[i] == DeskBlockEntity.OK;
             Tally t = d.tallyOf(i);
             g.faceRect(x, x + CW, fy(y + CH), fy(y), PLANE + 0.1, ok ? 0x1A2A5E : 0x0B0E18);

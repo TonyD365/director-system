@@ -18,8 +18,12 @@ public final class CcuControls {
         int s = d.ctrlSel;
         switch (id[0]) {
             case "sel" -> {
-                d.ctrlSel = Integer.parseInt(id[1]);
-                d.rig(s, Float.NaN, Float.NaN, Float.NaN, Float.NaN);
+                if (id[1].equals("shift")) {
+                    d.toggleCtrlPage();
+                } else {
+                    d.ctrlSel = d.ctrlPage * DeskBlockEntity.KEYS + Integer.parseInt(id[1]);
+                    d.rig(s, Float.NaN, Float.NaN, Float.NaN, Float.NaN);
+                }
             }
             case "speed" -> {
                 d.speed = Integer.parseInt(id[1]);

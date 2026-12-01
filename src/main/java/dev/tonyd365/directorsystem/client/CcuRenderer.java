@@ -44,7 +44,7 @@ public class CcuRenderer implements BlockEntityRenderer<CcuBlockEntity> {
         } else if (d != null && d.camPos(d.ctrlSel) != null && mc.level.getBlockState(d.camPos(d.ctrlSel)).getBlock() instanceof CameraBlock cb) {
             kind = cb.kind.name();
         }
-        String key = light + "|" + (d == null ? "unlinked" : d.ctrlSel + "," + d.speed + "," + d.storeArmed + Arrays.toString(d.hasPreset[d.ctrlSel]) + Math.round(d.pan[d.ctrlSel]) + "," + Math.round(d.tilt[d.ctrlSel])
+        String key = light + "|" + (d == null ? "unlinked" : d.ctrlPage + "," + d.ctrlSel + "," + d.speed + "," + d.storeArmed + Arrays.toString(d.hasPreset[d.ctrlSel]) + Math.round(d.pan[d.ctrlSel]) + "," + Math.round(d.tilt[d.ctrlSel])
                 + "," + Math.round(d.zoom[d.ctrlSel] * 100) + "," + Math.round(d.track[d.ctrlSel] * 100) + kind) + Math.round(defl[0] * 20) + "," + Math.round(defl[1] * 20);
         ps.pushPose();
         ps.translate(0.5, 0, 0.5);
@@ -71,13 +71,17 @@ public class CcuRenderer implements BlockEntityRenderer<CcuBlockEntity> {
             }
             String[] id = c.id().split("\\.");
             return switch (id[0]) {
-                case "sel" -> Integer.parseInt(id[1]) == d.ctrlSel ? ConsoleGfx.GREEN : -1;
+                case "sel" -> id[1].equals("shift") ? (d.ctrlSel / DeskBlockEntity.KEYS != d.ctrlPage ? ConsoleGfx.ORANGE : -1)
+                        : d.ctrlPage * DeskBlockEntity.KEYS + Integer.parseInt(id[1]) == d.ctrlSel ? ConsoleGfx.GREEN : -1;
                 case "speed" -> Integer.parseInt(id[1]) == d.speed ? ConsoleGfx.GREEN : -1;
                 case "preset" -> d.hasPreset[d.ctrlSel][Integer.parseInt(id[1])] ? ConsoleGfx.BLUE : -1;
                 case "store" -> d.storeArmed ? ConsoleGfx.ORANGE : -1;
                 case "mic" -> id[1].equals("builtin") ? (d.micOn[d.ctrlSel] ? ConsoleGfx.GREEN : -1) : id[1].equals("ext") ? (d.extOn[d.ctrlSel] ? ConsoleGfx.GREEN : -1) : -1;
                 default -> -1;
             };
+        }, c -> {
+            String[] id = c.id().split("\\.");
+            return d != null && id[0].equals("sel") && !id[1].equals("shift") ? String.valueOf(d.ctrlPage * DeskBlockEntity.KEYS + Integer.parseInt(id[1]) + 1) : c.text();
         });
         Panel.Extra lcd = panel.extras.get(0);
         double top = ConsoleGfx.KEY_Y + ConsoleGfx.PLATE_H + 0.7;
