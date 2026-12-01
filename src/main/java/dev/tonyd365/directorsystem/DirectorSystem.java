@@ -125,5 +125,6 @@ public class DirectorSystem implements ModInitializer {
             AudioRelay.SCREENS.remove(be);
         });
         DeskNet.register();
+        AudioNet.register();
     }
 }

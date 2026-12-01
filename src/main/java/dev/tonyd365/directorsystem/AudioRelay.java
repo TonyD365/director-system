@@ -78,6 +78,20 @@ public final class AudioRelay {
         return l;
     }
 
+    /** How loud each input hears a sound at {@code at} (0..1), from its microphones. */
+    private static float[] gains(DeskBlockEntity d, Vec3 at, float volume) {
+        float[] g = new float[DeskBlockEntity.SLOTS];
+        for (int slot = 0; slot < DeskBlockEntity.SLOTS; slot++) {
+            for (Source s : sources(d, slot)) {
+                double dist = s.pos().distanceTo(at);
+                if (dist < s.range()) {
+                    g[slot] = Math.max(g[slot], (float) (1 - dist / s.range()) * s.gain() * Math.min(1F, volume));
+                }
+            }
+        }
+        return g;
+    }
+
     /** Called for every sound the server plays at a position. */
     public static void onSound(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed) {
         if (relaying || DESKS.isEmpty()) {
@@ -88,32 +102,73 @@ public final class AudioRelay {
             if (d.getLevel() != level) {
                 continue;
             }
-            hear(level, d, programSlots(d), at, sound, source, volume, pitch, seed, false);
-            if (d.pvw >= 0) {
-                hear(level, d, List.of(d.pvw), at, sound, source, volume, pitch, seed, true);
+            float[] g = gains(d, at, volume);
+            float prog = 0;
+            for (int slot : programSlots(d)) {
+                prog = Math.max(prog, g[slot]);
+            }
+            float prev = d.pvw >= 0 ? g[d.pvw] : 0;
+            if (prog > 0.01F || prev > 0.01F) {
+                play(level, d, prog, prev, sound, pitch, seed);
+            }
+            if (AudioNet.anyListener()) {
+                var id = sound.value().getLocation();
+                for (int slot = 0; slot < g.length; slot++) {
+                    if (g[slot] > 0.01F) {
+                        AudioNet.sendEvent(level, id, g[slot], pitch, slot);
+                    }
+                }
+                if (prog > 0.01F) {
+                    AudioNet.sendEvent(level, id, prog, pitch, AudioNet.PROGRAM);
+                }
             }
         }
     }
 
-    private static void hear(ServerLevel level, DeskBlockEntity d, List<Integer> slots, Vec3 at, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed, boolean previewOnly) {
-        float best = 0;
-        for (int slot : slots) {
-            for (Source s : sources(d, slot)) {
-                double dist = s.pos().distanceTo(at);
-                if (dist < s.range()) {
-                    best = Math.max(best, (float) (1 - dist / s.range()) * s.gain() * Math.min(1F, volume));
-                }
-            }
-        }
-        if (best <= 0.01F) {
+    /**
+     * For a sound source that is not a Minecraft sound (Simple Voice Chat audio from another mod, say): one 20 ms frame
+     * (48 kHz, mono) played at {@code at}. The microphones near it carry it to the HTTP sound output of their camera
+     * and of the program. It is not played again in the world: such a source already plays itself there.
+     */
+    public static void pushPcm(ServerLevel level, Vec3 at, short[] frame) {
+        if (!AudioNet.anyListener()) {
             return;
         }
+        for (DeskBlockEntity d : DESKS) {
+            if (d.getLevel() != level) {
+                continue;
+            }
+            float[] g = gains(d, at, 1F);
+            float prog = 0;
+            for (int slot : programSlots(d)) {
+                prog = Math.max(prog, g[slot]);
+            }
+            for (int slot = 0; slot < g.length; slot++) {
+                if (g[slot] > 0.01F) {
+                    AudioNet.sendPcm(level, scale(frame, g[slot]), slot);
+                }
+            }
+            if (prog > 0.01F) {
+                AudioNet.sendPcm(level, scale(frame, prog), AudioNet.PROGRAM);
+            }
+        }
+    }
+
+    private static short[] scale(short[] f, float gain) {
+        short[] o = new short[f.length];
+        for (int i = 0; i < f.length; i++) {
+            o[i] = (short) Math.max(-32768, Math.min(32767, f[i] * gain));
+        }
+        return o;
+    }
+
+    private static void play(ServerLevel level, DeskBlockEntity d, float prog, float prev, Holder<SoundEvent> sound, float pitch, long seed) {
         relaying = true;
         try {
-            if (!previewOnly) {
+            if (prog > 0.01F) {
                 for (ScreenBlockEntity sc : SCREENS) {
                     if (sc.getLevel() == level && sc.desk != null && sc.desk.equals(d.getBlockPos()) && !sc.muted && sc.getBlockState().getBlock() instanceof ScreenBlock sb && !sb.multiview) {
-                        level.playSound(null, sc.getBlockPos(), sound.value(), SoundSource.RECORDS, best * 2F * d.speakerLevel, pitch);
+                        level.playSound(null, sc.getBlockPos(), sound.value(), SoundSource.RECORDS, prog * 2F * d.speakerLevel, pitch);
                         relayed++;
                     }
                 }
@@ -121,9 +176,12 @@ public final class AudioRelay {
             for (ServerPlayer p : level.players()) {
                 var hp = p.getItemBySlot(EquipmentSlot.HEAD);
                 BlockPos bound = HeadphonesItem.desk(hp);
-                if (bound != null && bound.equals(d.getBlockPos()) && HeadphonesItem.monitorsPreview(hp) == previewOnly) {
-                    p.connection.send(new ClientboundSoundPacket(sound, SoundSource.RECORDS, p.getX(), p.getY(), p.getZ(), best, pitch, seed));
-                    relayed++;
+                if (bound != null && bound.equals(d.getBlockPos())) {
+                    float g = HeadphonesItem.monitorsPreview(hp) ? prev : prog;
+                    if (g > 0.01F) {
+                        p.connection.send(new ClientboundSoundPacket(sound, SoundSource.RECORDS, p.getX(), p.getY(), p.getZ(), g, pitch, seed));
+                        relayed++;
+                    }
                 }
             }
         } finally {

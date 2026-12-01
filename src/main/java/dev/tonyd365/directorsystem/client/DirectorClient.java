@@ -43,6 +43,26 @@ public class DirectorClient implements ClientModInitializer {
         DirectorConfig cfg = DirectorConfig.load();
         if (cfg.httpEnabled) {
             HttpOut.start(cfg);
+            // tell the server this client wants the sound the microphones hear (for the WAV streams)
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+                var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+                buf.writeBoolean(true);
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(dev.tonyd365.directorsystem.AudioNet.LISTEN, buf);
+            });
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.AudioNet.EVENT, (client, handler, buf, sender) -> {
+                var id = buf.readResourceLocation();
+                float vol = buf.readFloat(), pitch = buf.readFloat();
+                int bus = buf.readByte();
+                AudioMixer.event(id, vol, pitch, bus);
+            });
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.AudioNet.PCM, (client, handler, buf, sender) -> {
+                int bus = buf.readByte(), n = buf.readVarInt();
+                short[] f = new short[n];
+                for (int i = 0; i < n; i++) {
+                    f[i] = buf.readShort();
+                }
+                AudioMixer.pcm(bus, f);
+            });
         }
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES).registerReloadListener(
                 new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener() {

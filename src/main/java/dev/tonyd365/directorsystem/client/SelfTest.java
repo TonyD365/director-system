@@ -339,6 +339,39 @@ final class SelfTest {
                 d.setPvw(6);
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             });
+            case 344 -> server.execute(() -> desk(level).setPgm(8));
+            case 346 -> new Thread(() -> {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + Integer.getInteger("directorsystem.httpPort", 8765) + "/program.wav").openConnection();
+                    c.setReadTimeout(8000);
+                    var in = c.getInputStream();
+                    byte[] head = in.readNBytes(44);
+                    boolean wav = new String(head, 0, 4).equals("RIFF") && new String(head, 8, 4).equals("WAVE");
+                    long end = System.currentTimeMillis() + 2500, fire = System.currentTimeMillis() + 600;
+                    int peakBefore = 0, peakAfter = 0;
+                    boolean fired = false;
+                    byte[] buf = new byte[1920];
+                    while (System.currentTimeMillis() < end) {
+                        if (!fired && System.currentTimeMillis() > fire) {
+                            fired = true;
+                            server.execute(() -> level.playSound(null, 1.5, y + 1, -5.0, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F));
+                        }
+                        int n = in.readNBytes(buf, 0, buf.length);
+                        for (int i = 0; i + 1 < n; i += 2) {
+                            int s = Math.abs((short) ((buf[i] & 255) | (buf[i + 1] << 8)));
+                            if (fired) {
+                                peakAfter = Math.max(peakAfter, s);
+                            } else {
+                                peakBefore = Math.max(peakBefore, s);
+                            }
+                        }
+                    }
+                    in.close();
+                    check("HTTP sound: /program.wav is a WAV stream, silent first (peak " + peakBefore + "), then carries the bell the program camera's microphone heard (peak " + peakAfter + ")", wav && peakBefore == 0 && peakAfter > 300);
+                } catch (Exception e) {
+                    check("HTTP sound: " + e, false);
+                }
+            }).start();
             case 358 -> server.execute(() -> {
                 var d = desk(level);
                 check("handheld camera: put away, the input has no signal and its tally is off (status " + d.status[5] + ", tally " + d.tallyOf(5) + ")", d.status[5] == DeskBlockEntity.LOST && d.tallyOf(5) == Tally.OFF);
@@ -391,6 +424,7 @@ final class SelfTest {
             case 396 -> shot(mc, "6-handheld");
             case 399 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             case 376 -> server.execute(() -> {
+                desk(level).setPvw(6);
                 level.setBlockAndUpdate(cams[6], Blocks.AIR.defaultBlockState());
                 var d = desk(level);
                 check("camera removed: input 7 released, preview cleared", d.pvw == -1 && d.status[6] == DeskBlockEntity.NONE);
