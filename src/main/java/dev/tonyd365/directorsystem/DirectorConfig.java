@@ -26,6 +26,8 @@ public final class DirectorConfig {
     public int targetFps = 60;
     /** Width of the pictures the HTTP output serves (16:9): 960, 1280 or 1920. The screens in the world stay small. */
     public int httpWidth = 1280;
+    /** Pictures per second of the HTTP output, 5..60. The world is drawn once more for each, so 60 needs a fast computer. */
+    public int httpFps = 30;
     /** JPEG quality of the HTTP pictures, 1..100. */
     public int httpQuality = 90;
 

@@ -109,6 +109,7 @@ public final class Feeds {
         public volatile int seq;
         int encodedSeq = -1;
         Readback readback;
+        final AtomicBoolean busy = new AtomicBoolean();
 
         Req(boolean program, int slot) {
             this.program = program;
@@ -289,7 +290,7 @@ public final class Feeds {
         if (desk != null) {
             for (Req r : reqs.values()) {
                 if (System.currentTimeMillis() - r.wantedAt < 3000) {
-                    want(feed(desk, r.program ? -1 : r.slot, true), 1, 15);
+                    want(feed(desk, r.program ? -1 : r.slot, true), 1, httpFps());
                 }
             }
         }
@@ -308,10 +309,10 @@ public final class Feeds {
                 }
             } else if (f.slot == -1) {
                 if (d.pgm >= 0) {
-                    want(feed(f.desk, d.pgm, f.hq), f.apparentNow, 15);
+                    want(feed(f.desk, d.pgm, f.hq), f.apparentNow, f.hq ? httpFps() : 15);
                 }
                 if (d.pvw >= 0 && d.blend() > 0) {
-                    want(feed(f.desk, d.pvw, f.hq), f.apparentNow, 15);
+                    want(feed(f.desk, d.pvw, f.hq), f.apparentNow, f.hq ? httpFps() : 15);
                 }
             }
         }
@@ -330,11 +331,15 @@ public final class Feeds {
             }
         }
         if (pick != null) {
+            // the next picture is due one period after this one was, not after it was drawn: or every wait is rounded
+            // up to a whole frame and the rate falls short
+            long period = (long) (1e9 / rate(level, pick)), was = pick.renderedNs;
             renderCamera(mc, pick);
-            pick.renderedNs = System.nanoTime();
+            pick.renderedNs = Math.max(was + period, System.nanoTime() - period);
         }
         for (Feed f : list) {
-            if (f.slot < 0 && ns - f.wantedNs <= WANT_NS && (ns - f.renderedNs) / 1e9 * rate(level, f) >= 1) {
+            if (f.slot < 0 && ns - f.wantedNs <= WANT_NS && ((ns - f.renderedNs) / 1e9 * rate(level, f) >= 1
+                    || f.slot == -1 && f.hq && pick != null && pick.hq && pick.desk.equals(f.desk))) { // the HTTP program follows its camera
                 if (f.slot == -1) {
                     compose(mc, f);
                 } else {
@@ -359,6 +364,10 @@ public final class Feeds {
         }
     }
 
+    private static int httpFps() {
+        return Math.max(5, Math.min(60, config.httpFps));
+    }
+
     /** Pictures per second a feed is drawn at now. */
     private static double rate(net.minecraft.world.level.Level level, Feed f) {
         double role = 0;
@@ -371,7 +380,7 @@ public final class Feeds {
         }
         double r = Math.max(role, f.reqRate);
         if (f.hq) {
-            return r * Math.max(0.5, adapt);
+            return r; // what goes out to OBS has its own setting
         }
         double size = Math.min(1, Math.max(0.3, f.apparent * 4));
         return r * quality() * adapt * size;
@@ -385,9 +394,13 @@ public final class Feeds {
         }
         if (ns - windowStart > 500_000_000L) {
             double fps = windowFrames / ((ns - windowStart) / 1e9);
-            if (fps < config.targetFps) {
+            // a goal this game can reach: with vsync or a frame limit it never runs faster than that
+            Minecraft mc = Minecraft.getInstance();
+            double cap = Math.min(mc.getWindow().getFramerateLimit(), mc.options.enableVsync().get() && mc.getWindow().getRefreshRate() > 0 ? mc.getWindow().getRefreshRate() : 1000);
+            double goal = Math.min(config.targetFps, cap);
+            if (fps < goal * 0.8) {
                 adapt = Math.max(0.2, adapt * 0.8);
-            } else if (fps > config.targetFps * 1.25) {
+            } else if (fps > goal * 0.92) {
                 adapt = Math.min(1, adapt * 1.15);
             }
             windowFrames = 0;
@@ -759,12 +772,12 @@ public final class Feeds {
 
     // ---- HTTP: pictures read back without waiting for the GPU, compressed on another thread ----
 
-    private static final java.util.concurrent.ExecutorService JPEG = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+    /** A few threads, so several pictures going out at once (program and cameras) do not starve each other; each picture drops its own frames when its own encoder is busy. */
+    private static final java.util.concurrent.ExecutorService JPEG = java.util.concurrent.Executors.newFixedThreadPool(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)), r -> {
         Thread t = new Thread(r, "directorsystem-jpeg");
         t.setDaemon(true);
         return t;
     });
-    private static final AtomicBoolean BUSY = new AtomicBoolean();
 
     /** Two pixel buffers taking turns: the picture is read into one while the one filled last time is picked up (never waited for). */
     static final class Readback {
@@ -802,7 +815,7 @@ public final class Feeds {
         int prev = 1 - rb.cur;
         if (rb.pending[prev]) {
             rb.pending[prev] = false;
-            if (BUSY.compareAndSet(false, true)) {
+            if (r.busy.compareAndSet(false, true)) {
                 GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, rb.pbo[prev]);
                 rb.pixels.clear();
                 GL15.glGetBufferSubData(GL21.GL_PIXEL_PACK_BUFFER, 0, rb.pixels);
@@ -815,9 +828,12 @@ public final class Feeds {
                         if (j != null) {
                             r.jpeg = j;
                             r.seq++;
+                            synchronized (r) {
+                                r.notifyAll();
+                            }
                         }
                     } finally {
-                        BUSY.set(false);
+                        r.busy.set(false);
                     }
                 });
             }
@@ -826,13 +842,15 @@ public final class Feeds {
         rb.cur = prev;
     }
 
-    private static BufferedImage jpegImage;
+    private static final ThreadLocal<BufferedImage> JPEG_IMAGE = new ThreadLocal<>();
 
     /** pixels: ARGB, bottom row first (as the GPU holds it). */
     private static byte[] jpeg(int[] argb, int w, int h) {
         try {
+            BufferedImage jpegImage = JPEG_IMAGE.get();
             if (jpegImage == null || jpegImage.getWidth() != w || jpegImage.getHeight() != h) {
                 jpegImage = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                JPEG_IMAGE.set(jpegImage);
             }
             int[] dst = ((DataBufferInt) jpegImage.getRaster().getDataBuffer()).getData();
             for (int row = 0; row < h; row++) {
