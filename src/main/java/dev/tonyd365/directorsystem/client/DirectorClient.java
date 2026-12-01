@@ -31,6 +31,23 @@ public class DirectorClient implements ClientModInitializer {
                 Cranes.LIST.add(c);
             }
         });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.RemoteChunks.SLOTS, (client, handler, buf, sender) -> {
+            int n = buf.readVarInt();
+            long[] chunks = new long[n];
+            int[] slots = new int[n];
+            for (int i = 0; i < n; i++) {
+                chunks[i] = buf.readLong();
+                slots[i] = buf.readVarInt();
+            }
+            client.execute(() -> RemoteClient.claim(client, chunks, slots));
+        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.RemoteChunks.FORGET, (client, handler, buf, sender) -> {
+            long[] chunks = new long[buf.readVarInt()];
+            for (int i = 0; i < chunks.length; i++) {
+                chunks[i] = buf.readLong();
+            }
+            client.execute(() -> RemoteClient.forget(client, chunks));
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.DeskNet.RIGS, (client, handler, buf, sender) -> {
             var pos = buf.readBlockPos();
             int n = buf.readVarInt();
@@ -66,6 +83,7 @@ public class DirectorClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             DeskHud.tick(mc);
             Baked.frame();
+            RemoteClient.tick(mc);
             Feeds.tick(mc);
         });
         HudRenderCallback.EVENT.register(DeskHud::render);

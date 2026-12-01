@@ -478,6 +478,7 @@ final class SelfTest {
             case 570 -> new Thread(() -> {
                 try {
                     slotTests(mc, server, level);
+                    remoteTests(mc, server, level);
                     craneTests(mc, server, level);
                 } catch (Throwable t) {
                     check("crane: " + t, false);
@@ -692,7 +693,8 @@ final class SelfTest {
         });
         check("chunk tickets: after a restart (tickets not saved) the desk makes them again from its saved cameras, and none outlives its desk " + java.util.Arrays.toString(restart),
                 restart[0] == 1 && restart[1] == 0 && restart[2] == 1 && restart[3] == 0);
-        // a camera whose chunk the client does not have says so in its picture
+        // a camera whose chunk the client does not have says so in its picture (with far chunks switched off: with them the picture shows the view)
+        DirectorConfig.get().remoteChunks = false;
         onServer(server, () -> {
             d.setPgm(d.slotOfKey(0) + (d.page * 0));
             for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
@@ -715,6 +717,7 @@ final class SelfTest {
             }
         }
         check("far camera: its picture says OUT OF VIEW DISTANCE where the client has no chunks (" + notice + " text pixels, " + dark + " dark)", notice > 100 && dark > pic.getWidth() * pic.getHeight() / 8);
+        DirectorConfig.get().remoteChunks = true;
         // a multiview screen turns its page for every multiview screen of the desk, without being muted
         var mv = onServer(server, () -> {
             BlockPos sp = new BlockPos(-40, y + 1, 60);
@@ -740,6 +743,148 @@ final class SelfTest {
             for (var p : new BlockPos[] {far, tooFar}) {
                 d.unpair(p);
             }
+            level.removeBlock(dp, false);
+            return null;
+        });
+    }
+
+    // ---- far chunks (needs Sodium on the client) ----
+
+    private static int farChunks(Minecraft mc, int cx, int cz, int r) throws Exception {
+        var f = new java.util.concurrent.CompletableFuture<Integer>();
+        mc.execute(() -> {
+            int n = 0;
+            for (int x = cx - r; x <= cx + r; x++) {
+                for (int z = cz - r; z <= cz + r; z++) {
+                    n += mc.level.getChunkSource().hasChunk(x, z) ? 1 : 0;
+                }
+            }
+            f.complete(n);
+        });
+        return f.get(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static String centre(byte[] jpg) throws Exception {
+        var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(jpg));
+        int px = img.getRGB(img.getWidth() / 2, img.getHeight() / 2);
+        return (px >> 16 & 255) + "," + (px >> 8 & 255) + "," + (px & 255);
+    }
+
+    private static boolean red(String rgb) {
+        String[] c = rgb.split(",");
+        int r = Integer.parseInt(c[0]), g = Integer.parseInt(c[1]), b = Integer.parseInt(c[2]);
+        return r > 80 && r > 3 * g && r > 3 * b;
+    }
+
+    private static void remoteTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level) throws Exception {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium")) {
+            log("far chunks: skipped (the client needs Sodium; run with -Psodium=true)");
+            return;
+        }
+        var cfg = DirectorConfig.get();
+        cfg.remoteReleaseSeconds = 4;
+        BlockPos dp = new BlockPos(-44, y, 62), far = new BlockPos(396, y, 66);
+        int cx = far.getX() >> 4, cz = far.getZ() >> 4, r = cfg.remoteRadius, want = (2 * r + 1) * (2 * r + 1);
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        var d = onServer(server, () -> {
+            place(level, DirectorSystem.DESK, dp, Direction.SOUTH);
+            ((ConsoleBlock) DirectorSystem.DESK).setPlacedBy(level, dp, DirectorSystem.DESK.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH), null, ItemStack.EMPTY);
+            var desk = (DeskBlockEntity) level.getBlockEntity(dp);
+            for (int x = cx - r; x <= cx + r; x++) {
+                for (int z = cz - r; z <= cz + r; z++) {
+                    level.getChunk(x, z);
+                }
+            }
+            for (int xx = far.getX() - 6; xx <= far.getX() + 6; xx++) {
+                for (int zz = far.getZ() - 3; zz <= far.getZ() + 14; zz++) {
+                    level.setBlockAndUpdate(new BlockPos(xx, y - 1, zz), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                    for (int h = 0; h < 4; h++) {
+                        level.setBlockAndUpdate(new BlockPos(xx, y + h, zz), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            level.setBlockAndUpdate(far, DirectorSystem.CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(far.offset(0, 0, 4), Blocks.RED_WOOL.defaultBlockState());
+            var v = new net.minecraft.world.entity.npc.Villager(net.minecraft.world.entity.EntityType.VILLAGER, level);
+            v.setNoAi(true);
+            v.setPersistenceRequired();
+            v.setPos(far.getX() + 3.5, y, far.getZ() + 5.5);
+            level.addFreshEntity(v);
+            desk.togglePair(far);
+            for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                if (far.equals(desk.camPos(i))) {
+                    desk.setPgm(i);
+                }
+            }
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, -44.5, y, 58.5, 180F, 20F);
+            return desk;
+        });
+        ticks(10);
+        check("far chunks: before anyone asks, the client has none of the camera's chunks (" + farChunks(mc, cx, cz, r) + " of " + want + ")", farChunks(mc, cx, cz, r) == 0);
+        byte[] first = fetchBytes("/program.jpg");
+        int have = 0;
+        for (int i = 0; i < 60 && have < want; i++) {
+            ticks(5);
+            have = farChunks(mc, cx, cz, r);
+        }
+        check("far chunks: asked for by the picture, all " + want + " chunks around a camera 440 blocks away arrive (" + have + ")", have == want);
+        ticks(20);
+        String c0 = centre(fetchBytes("/program.jpg"));
+        check("far chunks: the far camera's picture is its view, a red block in front of its lens (centre " + c0 + "), not a notice", red(c0));
+        var seen = new java.util.concurrent.CompletableFuture<Integer>();
+        mc.execute(() -> {
+            int n = 0;
+            for (var e : mc.level.entitiesForRendering()) {
+                n += e instanceof net.minecraft.world.entity.npc.Villager ? 1 : 0;
+            }
+            seen.complete(n);
+        });
+        check("far chunks: the actor near the far camera is known to the client (" + seen.get(5, java.util.concurrent.TimeUnit.SECONDS) + ")", seen.get() >= 1);
+        onServer(server, () -> {
+            level.setBlockAndUpdate(far.offset(0, 0, 4), Blocks.BLUE_WOOL.defaultBlockState());
+            return null;
+        });
+        ticks(15);
+        var blk = new java.util.concurrent.CompletableFuture<Boolean>();
+        mc.execute(() -> blk.complete(mc.level.getBlockState(far.offset(0, 0, 4)).is(Blocks.BLUE_WOOL)));
+        check("far chunks: a block changed at the far camera reaches the client", blk.get(5, java.util.concurrent.TimeUnit.SECONDS));
+        // the watcher walks into the far area and out again, three times: the far chunks must stay
+        boolean kept = true;
+        StringBuilder counts = new StringBuilder();
+        for (int round = 0; round < 3; round++) {
+            fetchBytes("/program.jpg");
+            onServer(server, () -> {
+                player.teleportTo(level, far.getX() + 0.5, y, far.getZ() - 2.5, 0F, 10F);
+                return null;
+            });
+            ticks(40);
+            fetchBytes("/program.jpg");
+            onServer(server, () -> {
+                player.teleportTo(level, -44.5, y, 58.5, 180F, 20F);
+                return null;
+            });
+            StringBuilder trace = new StringBuilder();
+            for (int k = 0; k < 8; k++) {
+                ticks(5);
+                trace.append(farChunks(mc, cx, cz, r)).append(',');
+            }
+            log("far chunks after walking out, every 5 ticks: " + trace);
+            int n = farChunks(mc, cx, cz, r);
+            counts.append(n).append(' ');
+            kept &= n == want;
+            fetchBytes("/program.jpg");
+        }
+        String c1 = centre(fetchBytes("/program.jpg"));
+        check("far chunks: after the watcher walked in and out of the area three times the far chunks are all still there (" + counts + "of " + want + ") and the picture is still the view (centre " + c1 + ")", kept && !c1.equals("0,0,0"));
+        // nobody wants the picture any more: the area is let go
+        ticks(200);
+        int left = farChunks(mc, cx, cz, r);
+        check("far chunks: some seconds after the last request the area is let go (" + left + " chunks left, " + RemoteChunks.areaCount(player.getUUID()) + " areas, " + RemoteChunks.serverAreas() + " on the server)", left == 0 && RemoteChunks.areaCount(player.getUUID()) == 0 && RemoteChunks.serverAreas() == 0);
+        cfg.remoteReleaseSeconds = 10;
+        onServer(server, () -> {
+            d.unpair(far);
             level.removeBlock(dp, false);
             return null;
         });
@@ -979,15 +1124,16 @@ final class SelfTest {
         var withV = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
         java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("ds-10-villager-picture.jpg"), fetchBytes("/program.jpg"));
         int diff = 0;
-        for (int yy = 150; yy < 570; yy += 2) {
-            for (int xx = 400; xx < 880; xx += 2) {
+        double sc = base.getWidth() / 1280.0;
+        for (int yy = (int) (150 * sc); yy < (int) (570 * sc); yy += 2) {
+            for (int xx = (int) (400 * sc); xx < (int) (880 * sc); xx += 2) {
                 int a = base.getRGB(xx, yy), b = withV.getRGB(xx, yy);
                 if (Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 60) {
                     diff++;
                 }
             }
         }
-        check("crane: an actor (a villager 3 blocks in front of the lens) is in the picture (" + diff + " of 50400 sampled pixels changed)", diff > 4000);
+        check("crane: an actor (a villager 3 blocks in front of the lens) is in the picture (" + diff + " of 50400 sampled pixels changed)", diff > 4000 * sc * sc);
         // and a far one (20 blocks ahead, small but there)
         onServer(server, () -> {
             for (var v : level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, new net.minecraft.world.phys.AABB(cx - 30, y - 5, cz - 5, cx + 30, y + 10, cz + 60))) {
@@ -1006,15 +1152,16 @@ final class SelfTest {
         ticks(25);
         var farBase = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
         int farDiff = 0;
-        for (int yy = 200; yy < 520; yy++) {
-            for (int xx = 560; xx < 720; xx++) {
+        double fs = farBase.getWidth() / 1280.0;
+        for (int yy = (int) (200 * fs); yy < (int) (520 * fs); yy++) {
+            for (int xx = (int) (560 * fs); xx < (int) (720 * fs); xx++) {
                 int a = farBase.getRGB(xx, yy), b = farV.getRGB(xx, yy);
                 if (Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 60) {
                     farDiff++;
                 }
             }
         }
-        check("crane: an actor 20 blocks in front of the lens is in the picture too (" + farDiff + " pixels changed)", farDiff > 150);
+        check("crane: an actor 20 blocks in front of the lens is in the picture too (" + farDiff + " pixels changed)", farDiff > 150 * fs * fs);
         var cliF = new java.util.concurrent.CompletableFuture<CameraBlockEntity>();
         mc.execute(() -> cliF.complete((CameraBlockEntity) mc.level.getBlockEntity(cp)));
         var cli = cliF.get(5, java.util.concurrent.TimeUnit.SECONDS);

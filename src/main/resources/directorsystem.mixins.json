@@ -7,12 +7,12 @@
     "MouseHandlerMixin",
     "ShaderLightsAccessor",
     "CameraAccessor",
-    "GameRendererMixin","MinecraftAccessor","MinecraftMixin","LevelRendererAccessor"
+    "GameRendererMixin","MinecraftAccessor","MinecraftMixin","StorageMixin","ClientChunkCacheMixin","LevelRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "mixins": [
-    "ServerLevelMixin","DistanceManagerAccessor","ServerChunkCacheAccessor"
+    "ServerLevelMixin","DistanceManagerAccessor","ServerChunkCacheAccessor","ChunkMapAccessor","TrackedEntityInvoker","ChunkMapMixin","TrackedEntityMixin"
   ]
 }
