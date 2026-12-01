@@ -1,5 +1,5 @@
 {
- "width": 640,
+ "width": 896,
  "height": 256,
  "controls": [
   {
@@ -630,6 +630,149 @@
    "style": "src"
   },
   {
+   "id": "cue.0",
+   "kind": "button",
+   "x": 648,
+   "y": 146,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 1",
+   "text": "CUE 1",
+   "style": "sel"
+  },
+  {
+   "id": "cue.1",
+   "kind": "button",
+   "x": 706,
+   "y": 146,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 2",
+   "text": "CUE 2",
+   "style": "sel"
+  },
+  {
+   "id": "cue.2",
+   "kind": "button",
+   "x": 764,
+   "y": 146,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 3",
+   "text": "CUE 3",
+   "style": "sel"
+  },
+  {
+   "id": "cue.3",
+   "kind": "button",
+   "x": 648,
+   "y": 168,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 4",
+   "text": "CUE 4",
+   "style": "sel"
+  },
+  {
+   "id": "cue.4",
+   "kind": "button",
+   "x": 706,
+   "y": 168,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 5",
+   "text": "CUE 5",
+   "style": "sel"
+  },
+  {
+   "id": "cue.5",
+   "kind": "button",
+   "x": 764,
+   "y": 168,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 6",
+   "text": "CUE 6",
+   "style": "sel"
+  },
+  {
+   "id": "cue.6",
+   "kind": "button",
+   "x": 648,
+   "y": 190,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 7",
+   "text": "CUE 7",
+   "style": "sel"
+  },
+  {
+   "id": "cue.7",
+   "kind": "button",
+   "x": 706,
+   "y": 190,
+   "w": 54,
+   "h": 19,
+   "hint": "Select cue 8",
+   "text": "CUE 8",
+   "style": "sel"
+  },
+  {
+   "id": "cue.prev",
+   "kind": "button",
+   "x": 648,
+   "y": 216,
+   "w": 54,
+   "h": 24,
+   "hint": "Select the previous cue",
+   "text": "PREV",
+   "style": "trans"
+  },
+  {
+   "id": "cue.next",
+   "kind": "button",
+   "x": 706,
+   "y": 216,
+   "w": 54,
+   "h": 24,
+   "hint": "Select the next cue",
+   "text": "NEXT",
+   "style": "trans"
+  },
+  {
+   "id": "cue.store",
+   "kind": "button",
+   "x": 764,
+   "y": 216,
+   "w": 56,
+   "h": 24,
+   "hint": "Store the current graphics texts in the selected cue",
+   "text": "STORE",
+   "style": "store"
+  },
+  {
+   "id": "cue.go",
+   "kind": "button",
+   "x": 826,
+   "y": 146,
+   "w": 56,
+   "h": 62,
+   "hint": "GO: take the selected cue on air (lower third, ticker), then step to the next",
+   "text": "GO",
+   "style": "pvw"
+  },
+  {
+   "id": "cue.clear",
+   "kind": "button",
+   "x": 826,
+   "y": 216,
+   "w": 56,
+   "h": 24,
+   "hint": "Clear: all graphics off",
+   "text": "CLEAR",
+   "style": "ftb"
+  },
+  {
    "id": "tbar",
    "kind": "fader",
    "x": 594,
@@ -645,7 +788,7 @@
   {
    "x": 8,
    "y": 50,
-   "w": 624,
+   "w": 880,
    "h": 72,
    "title": "SOURCE BUSES"
   },
@@ -676,6 +819,13 @@
    "w": 60,
    "h": 122,
    "title": "T-BAR"
+  },
+  {
+   "x": 640,
+   "y": 128,
+   "w": 248,
+   "h": 122,
+   "title": "CUE LIST (ON-AIR GRAPHICS)"
   }
  ],
  "labels": [
@@ -750,6 +900,13 @@
    "y": 176,
    "w": 146,
    "h": 30
+  },
+  {
+   "kind": "timer",
+   "x": 650,
+   "y": 64,
+   "w": 226,
+   "h": 46
   }
  ]
 }

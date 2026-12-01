@@ -77,6 +77,11 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         ps.popPose();
     }
 
+    private static long airSeconds(DeskBlockEntity d) {
+        var mc = Minecraft.getInstance();
+        return d.airSince < 0 || mc.level == null ? -1 : Math.max(0, (mc.level.getGameTime() - d.airSince) / 20);
+    }
+
     private static Object key(DeskBlockEntity d, int light) {
         StringBuilder sb = new StringBuilder();
         sb.append(light).append('|').append(d.pgm).append(',').append(d.pvw).append(',').append(d.mix > 0).append(',').append(Math.round(d.tbar * 50)).append(',').append(d.mixLen).append(',').append(d.screenSrc);
@@ -84,7 +89,8 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         for (int i = 0; i < 16; i++) {
             sb.append(d.tallyOf(i).ordinal());
         }
-        sb.append(String.join("\n", d.text));
+        sb.append(String.join("\n", d.text)).append(d.cueSel).append(',').append(d.cueOn).append(Arrays.deepToString(d.cues));
+        sb.append(airSeconds(d));
         return sb.toString();
     }
 
@@ -106,6 +112,16 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
                 }
                 case "ftb" -> {
                     return d.pgm == -1 ? ConsoleGfx.RED : -1;
+                }
+                case "cue" -> {
+                    if (id[1].equals("go")) {
+                        return d.cueOn >= 0 ? ConsoleGfx.GREEN : -1;
+                    }
+                    if (id[1].length() == 1 && Character.isDigit(id[1].charAt(0))) {
+                        int i = Integer.parseInt(id[1]);
+                        return d.cueOn == i ? ConsoleGfx.ORANGE : d.cueSel == i ? ConsoleGfx.GREEN : -1;
+                    }
+                    return -1;
                 }
                 case "rate" -> {
                     return DeskBlockEntity.MIX_LENGTHS[Integer.parseInt(id[1])] == d.mixLen ? ConsoleGfx.GREEN : -1;
@@ -129,7 +145,12 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         double top = ConsoleGfx.KEY_Y + ConsoleGfx.PLATE_H + 0.7;
         ConsoleGfx.handle(g, panel.byId("tbar"), d.tbar, 16, 4);
         for (Panel.Extra e : panel.extras) {
-            if (e.kind().equals("onair")) {
+            if (e.kind().equals("timer")) {
+                long t = airSeconds(d);
+                g.text(t < 0 ? "OFF AIR" : "ON AIR", e.x() + 10, e.y() + 5, top, 1.3, t < 0 ? 0xFF7A808A : 0xFFFF6060);
+                g.text(t < 0 ? "--:--:--" : String.format("%02d:%02d:%02d", t / 3600, t / 60 % 60, t % 60), e.x() + 10, e.y() + 20, top, 2.6, t < 0 ? 0xFF555A64 : 0xFFFFFFFF);
+                g.text("CUE " + (d.cueOn < 0 ? "-" : d.cueOn + 1) + "   NEXT " + (d.cueSel + 1), e.x() + 130, e.y() + 8, top, 1.0, 0xFF9EE8B8);
+            } else if (e.kind().equals("onair")) {
                 boolean live = d.pgm >= 0 || mixing;
                 g.box(e.x(), e.y(), e.w(), e.h(), top, 0.5, live ? 0xC81E1E : 0x341010);
                 g.textCentered("ON AIR", e.x(), e.x() + e.w(), e.y() + 5, top + 0.5, 2.2, live ? 0xFFFFFFFF : 0xFF7A3A3A);
@@ -144,16 +165,30 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
 
     /** The monitor: housing, glass, the panes for the two live pictures, and the tally tiles of the sixteen cameras. */
     private static void monitor(PanelDraw g, DeskBlockEntity d, boolean mixing) {
-        g.box(0, 24, 640, 24, 10, 3, 0x1A1B20);
-        g.box(0, 4, 640, 20, 12, 44, 0x15161A);
-        g.box(280, 4, 80, 20, 56, 1.5, d.pgm >= 0 || mixing ? 0xC81E1E : 0x341010);
-        g.faceRect(8, 632, 13.0, 55.0, PLANE, 0x04060C);
+        g.box(0, 24, 896, 24, 10, 3, 0x1A1B20);
+        g.box(0, 4, 896, 20, 12, 44, 0x15161A);
+        g.box(408, 4, 80, 20, 56, 1.5, d.pgm >= 0 || mixing ? 0xC81E1E : 0x341010);
+        g.faceRect(8, 888, 13.0, 55.0, PLANE, 0x04060C);
         g.faceRect(PVW[0], PVW[0] + PVW[2], fy(PVW[1] + PVW[3]), fy(PVW[1]), PLANE + 0.1, 0x0B0E18);
         g.faceRect(PGM[0], PGM[0] + PGM[2], fy(PGM[1] + PGM[3]), fy(PGM[1]), PLANE + 0.1, 0x0B0E18);
         frame(g, PVW, d.pvw >= 0 ? 0x2EE86A : 0x30333B);
         frame(g, PGM, d.pgm >= 0 || mixing ? 0xFF8A1F : 0x30333B);
         g.faceText("PREVIEW" + (d.pvw >= 0 ? "  CAM " + (d.pvw + 1) : ""), PVW[0] + 2, fy(PVW[1] + PVW[3] + 4), PLANE + 0.2, 1.3, 0xFF2EE86A);
         g.faceText("PROGRAM" + (d.pgm >= 0 ? "  CAM " + (d.pgm + 1) : ""), PGM[0] + 2, fy(PGM[1] + PGM[3] + 4), PLANE + 0.2, 1.3, 0xFFFF8A1F);
+        // the cue list on the right: what is on air, what is next, and each cue's name and line
+        g.faceText("CUE LIST", 648, fy(12), PLANE + 0.2, 1.3, 0xFF9AA0AE);
+        for (int i = 0; i < DeskBlockEntity.CUES; i++) {
+            double y = 34 + i * 38;
+            g.faceRect(648, 884, fy(y + 34), fy(y), PLANE + 0.1, d.cueOn == i ? 0x4A2A0C : d.cueSel == i ? 0x0E3A22 : 0x0B0E18);
+            if (d.cueOn == i || d.cueSel == i) {
+                frame(g, new double[] {648, y, 236, 34}, d.cueOn == i ? 0xFF8A1F : 0x2EE86A);
+            }
+            boolean empty = d.cues[i][0].isEmpty() && d.cues[i][2].isEmpty() && d.cues[i][3].isEmpty();
+            g.faceText((i + 1) + "  " + (empty ? "(empty)" : d.cues[i][0].isEmpty() ? d.cues[i][2] : d.cues[i][0]), 656, fy(y + 4), PLANE + 0.2, 1.15, empty ? 0xFF666A75 : 0xFFFFFFFF);
+            if (!empty) {
+                g.faceText(d.cues[i][1].isEmpty() ? d.cues[i][3] : d.cues[i][1], 656, fy(y + 19), PLANE + 0.2, 0.85, 0xFFB0B6C4);
+            }
+        }
         for (int i = 0; i < 16; i++) {
             double x = GX + (i % 8) * (CW + GAP), y = GY + (i / 8) * (CH + GAP);
             boolean ok = d.status[i] == DeskBlockEntity.OK;

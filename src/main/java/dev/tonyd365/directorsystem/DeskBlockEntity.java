@@ -43,6 +43,12 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     public final float[] tPan = new float[SLOTS], tTilt = new float[SLOTS], tZoom = new float[SLOTS], tTrack = new float[SLOTS];
     public final float[][][] presets = new float[SLOTS][PRESETS][4];
     public final boolean[][] hasPreset = new boolean[SLOTS][PRESETS];
+    /** The graphics cue list, like a theatre cue list: per cue the lower-third name and second line, the title card and the ticker text. */
+    public static final int CUES = 8;
+    public final String[][] cues = new String[CUES][4];
+    public int cueSel, cueOn = -1;
+    /** Game time the program went on air (-1 while off air), for the on-air clock. */
+    public long airSince = -1;
     public int ctrlSel, speed = 1;
     public boolean storeArmed;
     private int age;
@@ -51,6 +57,11 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         super(DirectorSystem.DESK_BE, pos, state);
         Arrays.fill(track, 0.5F);
         Arrays.fill(tTrack, 0.5F);
+        String[][] demo = {{"Alex Chen", "Reporter, Stage 1", "Tonight", "Welcome to the show"}, {"Sam Rivera", "Director of Lighting", "Behind the scenes", "Lights by the lighting crew"},
+                {"Jo Park", "Sound Designer", "The sound of the stage", "Sound by the audio team"}};
+        for (int i = 0; i < CUES; i++) {
+            cues[i] = i < demo.length ? demo[i].clone() : new String[] {"", "", "", ""};
+        }
     }
 
     @Override
@@ -189,6 +200,40 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         }
     }
 
+    // ---- cue list ----
+
+    public void selectCue(int i) {
+        cueSel = Math.floorMod(i, CUES);
+        changed();
+    }
+
+    /** Stores the current graphics texts in the selected cue. */
+    public void storeCue() {
+        cues[cueSel] = new String[] {text[0], text[1], text[3], text[4]};
+        changed();
+    }
+
+    /** GO: the selected cue goes on air (lower third, and the ticker if it has text), and the list steps on. */
+    public void goCue() {
+        String[] c = cues[cueSel];
+        text[0] = c[0];
+        text[1] = c[1];
+        text[3] = c[2];
+        text[4] = c[3];
+        gfxOn[Gfx.LOWER] = !c[0].isEmpty();
+        gfxOn[Gfx.TITLE] = !c[2].isEmpty();
+        gfxOn[Gfx.TICKER] = !c[3].isEmpty();
+        cueOn = cueSel;
+        cueSel = (cueSel + 1) % CUES;
+        changed();
+    }
+
+    public void clearGraphics() {
+        Arrays.fill(gfxOn, false);
+        cueOn = -1;
+        changed();
+    }
+
     // ---- camera rigs (steered by a camera control unit) ----
 
     /** Sets a camera's rig at once (and where it is heading). NaN leaves a value as it is. */
@@ -313,6 +358,13 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
 
     private void changed() {
         refreshStatus();
+        if (pgm >= 0 || mix > 0 || tbar > 0) {
+            if (airSince < 0) {
+                airSince = level.getGameTime();
+            }
+        } else {
+            airSince = -1;
+        }
         applyTally();
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -404,6 +456,14 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         tag.putInt("speed", speed);
         tag.putBoolean("storeArmed", storeArmed);
         tag.putInt("screenSrc", screenSrc);
+        tag.putInt("cueSel", cueSel);
+        tag.putInt("cueOn", cueOn);
+        tag.putLong("airSince", airSince);
+        for (int i = 0; i < CUES; i++) {
+            for (int k = 0; k < 4; k++) {
+                tag.putString("cue" + i + "_" + k, cues[i][k]);
+            }
+        }
         tag.putByteArray("status", status);
         putFloats(tag, "pan", pan);
         putFloats(tag, "tilt", tilt);
@@ -444,6 +504,16 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         speed = Math.max(0, Math.min(2, tag.contains("speed") ? tag.getInt("speed") : 1));
         storeArmed = tag.getBoolean("storeArmed");
         screenSrc = tag.getInt("screenSrc");
+        cueSel = Math.floorMod(tag.getInt("cueSel"), CUES);
+        cueOn = tag.contains("cueOn") ? tag.getInt("cueOn") : -1;
+        airSince = tag.contains("airSince") ? tag.getLong("airSince") : -1;
+        for (int i = 0; i < CUES; i++) {
+            for (int k = 0; k < 4; k++) {
+                if (tag.contains("cue" + i + "_" + k)) {
+                    cues[i][k] = tag.getString("cue" + i + "_" + k);
+                }
+            }
+        }
         byte[] s = tag.getByteArray("status");
         System.arraycopy(s, 0, status, 0, Math.min(s.length, SLOTS));
         getFloats(tag, "pan", pan);

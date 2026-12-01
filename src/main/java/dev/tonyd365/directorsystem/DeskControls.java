@@ -20,6 +20,16 @@ public final class DeskControls {
             case "tbar" -> d.setTbar((float) along(c, p));
             case "rate" -> d.setMixLength(Integer.parseInt(id[1]));
             case "screen" -> d.setScreenSource(Integer.parseInt(id[1]));
+            case "cue" -> {
+                switch (id[1]) {
+                    case "prev" -> d.selectCue(d.cueSel - 1);
+                    case "next" -> d.selectCue(d.cueSel + 1);
+                    case "store" -> d.storeCue();
+                    case "go" -> d.goCue();
+                    case "clear" -> d.clearGraphics();
+                    default -> d.selectCue(Integer.parseInt(id[1]));
+                }
+            }
             case "gfx" -> {
                 if (id[1].equals("toggle")) {
                     d.toggleGfx(Integer.parseInt(id[2]));
@@ -55,6 +65,8 @@ public final class DeskControls {
             case "rate" -> "now " + d.mixLen / 20F + " s";
             case "screen" -> "now " + new String[] {"program", "preview camera", "all cameras"}[Math.max(0, Math.min(2, d.screenSrc))];
             case "gfx" -> id[1].equals("text") ? "\"" + d.text[Integer.parseInt(id[2])] + "\"" : id[1].equals("toggle") ? (d.gfxOn[Integer.parseInt(id[2])] ? "on air" : "off") : "";
+            case "cue" -> id[1].equals("go") ? "next: cue " + (d.cueSel + 1) : id[1].equals("store") || id[1].equals("prev") || id[1].equals("next") || id[1].equals("clear") ? "selected: cue " + (d.cueSel + 1)
+                    : "\"" + String.join(" / ", d.cues[Integer.parseInt(id[1])]) + "\"";
             default -> "";
         };
         return extra.isEmpty() ? c.hint() : c.hint() + "  [" + extra + "]";

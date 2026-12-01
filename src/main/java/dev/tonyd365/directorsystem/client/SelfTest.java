@@ -198,6 +198,17 @@ final class SelfTest {
                 expect(level, "PGM 16 (the sixteenth camera, a jib)", 1, 15);
                 desk(level, "rate.2");
                 check("auto mix length key (2 s)", desk(level).mixLen == 40);
+                desk(level, "cue.1");
+                check("cue list: select cue 2", desk(level).cueSel == 1);
+                desk(level, "cue.go");
+                var dk = desk(level);
+                check("cue list: GO takes cue 2 on air and steps on (name " + dk.text[0] + ", next cue " + (dk.cueSel + 1) + ")", dk.cueOn == 1 && dk.text[0].equals("Sam Rivera") && dk.gfxOn[Gfx.LOWER] && dk.cueSel == 2);
+                dk.setText(0, "New Name");
+                desk(level, "cue.store");
+                check("cue list: STORE keeps the texts in the selected cue", dk.cues[2][0].equals("New Name"));
+                desk(level, "cue.clear");
+                check("cue list: CLEAR takes all graphics off", !dk.gfxOn[0] && !dk.gfxOn[3] && dk.cueOn == -1);
+                check("on-air clock runs while the program is live", dk.airSince >= 0);
                 desk(level, "screen.2");
                 check("audience screens show all cameras", desk(level).screenSrc == 2);
                 desk(level, "screen.0");

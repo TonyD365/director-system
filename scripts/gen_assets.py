@@ -79,8 +79,8 @@ class Layout:
         self.plates.append((x, y, w, h)); self.titles.append(title or "")
     def label(self, x, y, w, h, text, style="plate"): self.labels.append((x, y, w, h, text, style))
 
-desk = Layout("desk", 5, 2, 2)   # 5 wide, 2 deep: about the size of StageDesk's desk
-desk.plate(8, 50, 624, 72, "SOURCE BUSES")
+desk = Layout("desk", 7, 2, 3)   # 7 wide, 2 deep: the bus and cue sections side by side
+desk.plate(8, 50, 880, 72, "SOURCE BUSES")
 desk.label(12, 62, 36, 18, "PGM"); desk.label(12, 92, 36, 18, "PVW")
 for i in range(17):
     x = 56 + 31 * i; t = str(i + 1) if i < 16 else "BLK"
@@ -109,7 +109,16 @@ desk.label(414, 210, 146, 10, "AUDIENCE SCREENS", "title")
 desk.ctl("screen.0", "button", 414, 222, 46, 24, "Audience screens show the program", "PGM", "pgm")
 desk.ctl("screen.1", "button", 464, 222, 46, 24, "Audience screens show the preview camera", "PVW", "pvw")
 desk.ctl("screen.2", "button", 514, 222, 46, 24, "Audience screens show all cameras", "ALL", "src")
+desk.extras.append(("timer", 650, 64, 226, 46))
 desk.plate(572, 128, 60, 122, "T-BAR")
+desk.plate(640, 128, 248, 122, "CUE LIST (ON-AIR GRAPHICS)")
+for i in range(8):
+    desk.ctl(f"cue.{i}", "button", 648 + 58 * (i % 3), 146 + 22 * (i // 3), 54, 19, f"Select cue {i+1}", f"CUE {i+1}", "sel")
+desk.ctl("cue.prev", "button", 648, 216, 54, 24, "Select the previous cue", "PREV", "trans")
+desk.ctl("cue.next", "button", 706, 216, 54, 24, "Select the next cue", "NEXT", "trans")
+desk.ctl("cue.store", "button", 764, 216, 56, 24, "Store the current graphics texts in the selected cue", "STORE", "store")
+desk.ctl("cue.go", "button", 826, 146, 56, 62, "GO: take the selected cue on air (lower third, ticker), then step to the next", "GO", "pvw")
+desk.ctl("cue.clear", "button", 826, 216, 56, 24, "Clear: all graphics off", "CLEAR", "ftb")
 desk.ctl("tbar", "fader", 594, 146, 16, 98, "T-bar: mix preview onto program (top = done)")
 
 ccu = Layout("ccu", 3, 2, 1)
