@@ -319,14 +319,32 @@ public final class Feeds {
             }
         }
         list = new ArrayList<>(feeds.values());
-        // the camera that is most overdue gets this frame's world
+        // a camera is never drawn twice: a picture on a screen of a camera that goes out over HTTP is a scaled copy of that picture, at no cost for the world
+        java.util.Set<Feed> copied = new java.util.HashSet<>();
+        for (Feed f : list) {
+            if (f.tier == 0 && f.slot >= 0 && ns - f.wantedNs <= WANT_NS && (ns - f.renderedNs) / 1e9 * rate(level, f) >= 1) {
+                Feed src = feeds.get(key(f.desk, f.slot, 1)) != null && fresh(feeds.get(key(f.desk, f.slot, 1)), ns) ? feeds.get(key(f.desk, f.slot, 1))
+                        : feeds.get(key(f.desk, f.slot, 2)) != null && fresh(feeds.get(key(f.desk, f.slot, 2)), ns) ? feeds.get(key(f.desk, f.slot, 2)) : null;
+                if (src != null) {
+                    GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, src.rt.frameBufferId);
+                    GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, f.rt.frameBufferId);
+                    GL30.glBlitFramebuffer(0, 0, src.w, src.h, 0, 0, f.w, f.h, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
+                    mc.getMainRenderTarget().bindWrite(true);
+                    f.valid = true;
+                    f.seq++;
+                    f.renderedNs = ns;
+                    copied.add(f);
+                }
+            }
+        }
+        // the camera that is most overdue gets this frame's world; the program going out over HTTP comes first
         Feed pick = null;
         double most = 1;
         for (Feed f : list) {
-            if (f.slot < 0 || ns - f.wantedNs > WANT_NS) {
+            if (f.slot < 0 || copied.contains(f) || ns - f.wantedNs > WANT_NS) {
                 continue;
             }
-            double due = (ns - f.renderedNs) / 1e9 * rate(level, f);
+            double due = (ns - f.renderedNs) / 1e9 * rate(level, f) * (f.tier == 1 ? 2 : 1);
             if (due >= most) {
                 most = due;
                 pick = f;
@@ -368,6 +386,11 @@ public final class Feeds {
                 }
             }
         }
+    }
+
+    /** An HTTP picture that was drawn a moment ago. */
+    private static boolean fresh(Feed f, long ns) {
+        return f.valid && ns - f.renderedNs < 250_000_000L;
     }
 
     private static int httpFps() {
@@ -786,10 +809,12 @@ public final class Feeds {
 
     // ---- HTTP: pictures read back without waiting for the GPU, compressed on several threads ----
 
-    private static final int THREADS = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+    /** Half the cores, never taking the last two (the game's render and server threads need them). */
+    private static final int THREADS = Math.max(2, Math.min(6, Math.min(Runtime.getRuntime().availableProcessors() / 2, Runtime.getRuntime().availableProcessors() - 2)));
     private static final java.util.concurrent.ExecutorService JPEG = java.util.concurrent.Executors.newFixedThreadPool(THREADS, r -> {
         Thread t = new Thread(r, "directorsystem-jpeg");
         t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
         return t;
     });
     /** "stb" (LWJGL's stb_image_write) or "imageio": both kept to compare, the faster is the default. */
