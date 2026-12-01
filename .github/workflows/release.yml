@@ -104,6 +104,7 @@ jobs:
           java: ${{ matrix.java }}
           dependencies: |
             fabric-api(required){modrinth:P7dR8mSH}
+            sodium(optional){modrinth:AANobbMI}
       - name: CurseForge
         if: vars.CURSEFORGE_ID != ''
         uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
@@ -119,3 +120,4 @@ jobs:
           java: ${{ matrix.java }}
           dependencies: |
             fabric-api(required){curseforge:306612}
+            sodium(optional){curseforge:394468}

@@ -25,6 +25,7 @@ final class HttpOut {
     static void start(DirectorConfig cfg) {
         try {
             InetAddress bind = cfg.httpAllowNetwork ? InetAddress.getByName("0.0.0.0") : InetAddress.getLoopbackAddress();
+            System.setProperty("sun.net.httpserver.nodelay", "true"); // small packets wait for nothing
             HttpServer server = HttpServer.create(new InetSocketAddress(bind, cfg.httpPort), 0);
             server.createContext("/", HttpOut::handle);
             server.setExecutor(Executors.newCachedThreadPool(r -> {
@@ -122,9 +123,11 @@ final class HttpOut {
                             continue;
                         }
                         seen = r.seq;
-                        o.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n\r\n").getBytes());
-                        o.write(jpeg);
-                        o.write("\r\n".getBytes());
+                        var part = new java.io.ByteArrayOutputStream(jpeg.length + 128);
+                        part.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + jpeg.length + "\r\n\r\n").getBytes());
+                        part.write(jpeg);
+                        part.write("\r\n".getBytes());
+                        part.writeTo(o);
                         o.flush();
                     }
                 } catch (IOException closed) {
@@ -150,7 +153,11 @@ final class HttpOut {
                 return j;
             }
             try {
-                Thread.sleep(25);
+                synchronized (r) {
+                    if (r.jpeg == null || r.seq == seen) {
+                        r.wait(100);
+                    }
+                }
             } catch (InterruptedException e) {
                 return null;
             }

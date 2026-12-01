@@ -14,5 +14,6 @@
     "main": ["dev.tonyd365.directorsystem.DirectorSystem"],
     "client": ["dev.tonyd365.directorsystem.client.DirectorClient"]
   },
-  "depends": { "fabricloader": "${fabricloader}", "minecraft": "${minecraft}", "java": "${java}", "fabric-api": "*" }
+  "depends": { "fabricloader": "${fabricloader}", "minecraft": "${minecraft}", "java": "${java}", "fabric-api": "*" },
+  "suggests": { "sodium": ">=0.5.13" }
 }
