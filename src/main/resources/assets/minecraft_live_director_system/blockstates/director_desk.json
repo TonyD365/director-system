@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "minecraft_live_director_system:block/console_cabinet",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "minecraft_live_director_system:block/console_cabinet",
+   "y": 270
+  },
+  "facing=south": {
+   "model": "minecraft_live_director_system:block/console_cabinet",
+   "y": 0
+  },
+  "facing=west": {
+   "model": "minecraft_live_director_system:block/console_cabinet",
+   "y": 90
+  }
+ }
+}

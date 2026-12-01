@@ -15,7 +15,7 @@ Fabric API. CI builds on macOS, Windows and Linux.
 
 - Textures and the device preview are generated: edit `tools/make_textures.py` or
   `tools/make_preview.py` and run them, rather than editing the PNG files by hand.
-- Keep every player-facing string in `assets/directorsystem/lang/` (English and Simplified Chinese).
+- Keep every player-facing string in `assets/minecraft_live_director_system/lang/` (English and Simplified Chinese).
 
 ### The bot
 

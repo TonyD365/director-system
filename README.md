@@ -43,7 +43,7 @@ There is no cable between a camera and the desk: they are paired over the air wi
 - **On-air graphics**, cut on and off like sources: **lower third** (name and second line), **logo**, **title card** and a scrolling **ticker**. Each has an on/off key, a colour key and a text box (click the text field to type).
 - **Audience Screen** shows what the desk sends to the audience (program, the preview camera, or all cameras); screens that touch and face the same way join into one picture. **Multiview Screen** shows sixteen cameras live in a grid with tally frames (two pages, 1-16 and 17-32: right-click a multiview screen to turn the page).
 - **OBS output over HTTP** (off by default): the program picture and every camera as a JPEG snapshot or an MJPEG stream.
-- **Pairing Remote**: tune it on the desk, then use it on cameras (adds the next free input; again to release), on an Audience or Multiview Screen (links the whole wall) or on a Camera Control Unit. A camera out of range (512 blocks by default, `cameraRange` in the server's `config/directorsystem.json`) or in an unloaded chunk shows no signal and its tally is dark. The server keeps the chunk of every paired camera loaded (`keepCamerasLoaded`, at most `maxLoadedCameras`, default 16, for the whole server; none while nobody is online). A client that does not have the camera's chunks (beyond its view distance) shows **OUT OF VIEW DISTANCE** in that camera's picture.
+- **Pairing Remote**: tune it on the desk, then use it on cameras (adds the next free input; again to release), on an Audience or Multiview Screen (links the whole wall) or on a Camera Control Unit. A camera out of range (512 blocks by default, `cameraRange` in the server's `config/minecraft_live_director_system.json`) or in an unloaded chunk shows no signal and its tally is dark. The server keeps the chunk of every paired camera loaded (`keepCamerasLoaded`, at most `maxLoadedCameras`, default 16, for the whole server; none while nobody is online). A client that does not have the camera's chunks (beyond its view distance) shows **OUT OF VIEW DISTANCE** in that camera's picture.
 - **32 inputs:** the desk has 16 keys per row and a **SHIFT** key that swaps them between inputs 1-16 and 17-32 (it lights when program or preview is on the other page); the camera control unit has its own SHIFT. A desk saved with 16 inputs loads unchanged.
 - **Drawn like StageDesk**: no printed picture anywhere. Plates, key caps, letters, fader slots and the monitor are boxes and text, kept in video memory (`Baked`) and redrawn only when something changes. Point at a control to see its name and value; hold the right mouse button on the joystick or a fader to drag it; the wheel moves faders.
 - **Multiplayer:** the desk and the control unit are controlled on the server, so every player sees the same tally lights.
@@ -89,7 +89,7 @@ A long camera crane: a tall tripod on three castors, a truss arm about 6 blocks 
 1. Minecraft **1.20.1** with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
    Optional, on the client only: [Sodium](https://modrinth.com/mod/sodium) (tested with 0.5.13).
    If you use Theatrical, also install [Theatrical Boost](https://github.com/TonyD365/theatrical-boost/releases) (1.20.1, client only): without it light beams are missing from camera pictures.
-2. Put `directorsystem-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/minecraft-live-director-system/releases/latest) into `mods`. On a server, put it on the server too (the pictures and the HTTP output are drawn by clients, see below).
+2. Put `minecraft-live-director-system-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/minecraft-live-director-system/releases/latest) into `mods`. On a server, put it on the server too (the pictures and the HTTP output are drawn by clients, see below).
 
 ## How to use it
 
@@ -105,7 +105,7 @@ The **HTTP output runs in the game that has it switched on**, so it is a client 
 
 ## OBS over HTTP
 
-Off by default. In `config/directorsystem.json` set `"httpEnabled": true` (port `httpPort`, default 8765) and restart. It listens on `127.0.0.1` only (this computer) unless you set `"httpAllowNetwork": true`.
+Off by default. In `config/minecraft_live_director_system.json` set `"httpEnabled": true` (port `httpPort`, default 8765) and restart. It listens on `127.0.0.1` only (this computer) unless you set `"httpAllowNetwork": true`.
 
 | URL | What |
 | --- | --- |
@@ -113,13 +113,13 @@ Off by default. In `config/directorsystem.json` set `"httpEnabled": true` (port 
 | `/program.mjpg`, `/camera/N.mjpg` | an MJPEG stream (OBS **Media source**, "input format" `mjpeg`) |
 | `/program.jpg`, `/camera/N.jpg` | one JPEG snapshot |
 
-`N` is 1 to 32. The program picture has the graphics on it; camera pictures are clean. A picture is only drawn while someone asks for it, at 1280 x 720 by default (`httpWidth`: 960, 1280 or 1920; `httpQuality`: JPEG quality), about 15 per second for the program, so it costs nothing when unused. Pictures on screens and monitors in the world are drawn only while in view, near (`feedDistance`, 64 blocks) and facing you, at lower rates the further the game falls under `targetFps` (60); `feedQuality` is `off`, `low`, `medium` or `high`.
+`N` is 1 to 32. The program picture has the graphics on it; camera pictures are clean. A picture is only drawn while someone asks for it, the program at 60 per second and 1820 x 1024 by default (`httpHeight`: 576, 720, 1024 or 1080; `httpFps`; `httpQuality`: JPEG quality), a single camera at 15 per second and 1280 x 720 (`httpCameraFps`), so it costs nothing when unused. Pictures on screens and monitors in the world are drawn only while in view, near (`feedDistance`, 64 blocks) and facing you, at lower rates the further the game falls under `targetFps` (60); `feedQuality` is `off`, `low`, `medium` or `high`.
 
 ![The program picture as OBS gets it](docs/images/obs-program.jpg)
 
 ## How it works
 
-The desk keeps the inputs, buses, the T-bar, the graphics and each camera's pan, tilt and zoom. After every change (and every second, to notice a camera that was moved or removed) it sets each paired camera's `tally` block state. The one rule is in [`Tally.java`](src/main/java/dev/tonyd365/directorsystem/Tally.java): a camera without signal is dark; on program, or being mixed in during a mix, it is orange; on preview, green. The panel layout is one file, [`panel.json`](src/main/resources/assets/directorsystem/panel.json), written by `scripts/gen_assets.py` together with the texture, so the picture and the clickable areas cannot drift apart.
+The desk keeps the inputs, buses, the T-bar, the graphics and each camera's pan, tilt and zoom. After every change (and every second, to notice a camera that was moved or removed) it sets each paired camera's `tally` block state. The one rule is in [`Tally.java`](src/main/java/dev/tonyd365/directorsystem/Tally.java): a camera without signal is dark; on program, or being mixed in during a mix, it is orange; on preview, green. The panel layout is one file, [`panel_desk.json`, `panel_ccu.json`](src/main/resources/assets/minecraft_live_director_system/), written by `scripts/gen_assets.py` together with the texture, so the picture and the clickable areas cannot drift apart.
 
 ## Not yet
 
@@ -131,7 +131,7 @@ The layouts follow real gear: a switcher with program and preview buses, a T-bar
 
 ## Build
 
-`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (95 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
+`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (105 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
 
 ## License
 

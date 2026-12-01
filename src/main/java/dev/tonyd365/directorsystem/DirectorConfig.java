@@ -76,7 +76,16 @@ public final class DirectorConfig {
     }
 
     public static DirectorConfig load() {
-        Path file = FabricLoader.getInstance().getConfigDir().resolve("directorsystem.json");
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("minecraft_live_director_system.json");
+        // the mod id was renamed (0.1.0-beta.2): a config of beta.1 is copied over, the old file is left where it is
+        Path old = FabricLoader.getInstance().getConfigDir().resolve("directorsystem.json");
+        try {
+            if (!Files.exists(file) && Files.exists(old)) {
+                Files.copy(old, file);
+            }
+        } catch (Exception e) {
+            DirectorSystem.LOGGER.warn("Could not copy {}: {}", old, e.toString());
+        }
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         DirectorConfig c = new DirectorConfig();
         try {

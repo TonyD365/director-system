@@ -1,19 +1,20 @@
 {
   "schemaVersion": 1,
-  "id": "directorsystem",
+  "id": "minecraft_live_director_system",
   "version": "${version}",
   "name": "Minecraft Live Director System",
   "description": "A live-broadcast director system: wireless cameras whose transmitters carry a tally light (orange on program, green on preview), and a director desk that switches them.",
   "authors": ["TonyD365"],
   "contact": { "sources": "https://github.com/TonyD365/minecraft-live-director-system", "issues": "https://github.com/TonyD365/minecraft-live-director-system/issues" },
   "license": "MIT",
-  "icon": "assets/directorsystem/icon.png",
+  "icon": "assets/minecraft_live_director_system/icon.png",
   "environment": "*",
-  "mixins": ["directorsystem.mixins.json"],
+  "mixins": ["minecraft_live_director_system.mixins.json"],
   "entrypoints": {
     "main": ["dev.tonyd365.directorsystem.DirectorSystem"],
     "client": ["dev.tonyd365.directorsystem.client.DirectorClient"]
   },
   "depends": { "fabricloader": "${fabricloader}", "minecraft": "${minecraft}", "java": "${java}", "fabric-api": "*" },
+  "breaks": { "directorsystem": "*" },
   "suggests": { "sodium": ">=0.5.13", "theatricalboost": ">=1.0.0" }
 }

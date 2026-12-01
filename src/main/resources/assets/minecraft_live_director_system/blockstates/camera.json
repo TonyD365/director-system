@@ -1,0 +1,52 @@
+{
+ "variants": {
+  "facing=north,tally=off": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 0
+  },
+  "facing=north,tally=pvw": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 0
+  },
+  "facing=north,tally=pgm": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 0
+  },
+  "facing=east,tally=off": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 90
+  },
+  "facing=east,tally=pvw": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 90
+  },
+  "facing=east,tally=pgm": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 90
+  },
+  "facing=south,tally=off": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 180
+  },
+  "facing=south,tally=pvw": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 180
+  },
+  "facing=south,tally=pgm": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 180
+  },
+  "facing=west,tally=off": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 270
+  },
+  "facing=west,tally=pvw": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 270
+  },
+  "facing=west,tally=pgm": {
+   "model": "minecraft_live_director_system:block/tripod_base",
+   "y": 270
+  }
+ }
+}

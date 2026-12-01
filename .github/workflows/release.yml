@@ -51,13 +51,13 @@ jobs:
           fi
           ./gradlew build --no-daemon
           mkdir -p dist
-          # one jar per Minecraft version: directorsystem-<version>+mc<minecraft>.jar
-          cp versions/*/build/libs/directorsystem-*+mc*.jar dist/
+          # one jar per Minecraft version: minecraft-live-director-system-<version>+mc<minecraft>.jar
+          cp versions/*/build/libs/minecraft-live-director-system-*+mc*.jar dist/
           rm -f dist/*-sources.jar
           (cd dist && sha256sum * > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: directorsystem-release
+          name: minecraft-live-director-system-release
           path: dist/*
       - name: Attach to the release
         if: github.event_name == 'release'
@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: directorsystem-release
+          name: minecraft-live-director-system-release
           path: dist
       - name: Modrinth
         if: vars.MODRINTH_ID != ''
@@ -95,7 +95,7 @@ jobs:
         with:
           modrinth-id: ${{ vars.MODRINTH_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          files: dist/directorsystem-*+mc${{ matrix.mc }}.jar
+          files: dist/minecraft-live-director-system-*+mc${{ matrix.mc }}.jar
           name: Minecraft Live Director System ${{ github.event.release.tag_name }} (${{ matrix.mc }})
           version: ${{ github.event.release.tag_name }}+${{ matrix.mc }}
           changelog: ${{ github.event.release.body }}
@@ -111,7 +111,7 @@ jobs:
         with:
           curseforge-id: ${{ vars.CURSEFORGE_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          files: dist/directorsystem-*+mc${{ matrix.mc }}.jar
+          files: dist/minecraft-live-director-system-*+mc${{ matrix.mc }}.jar
           name: Minecraft Live Director System ${{ github.event.release.tag_name }} (${{ matrix.mc }})
           version: ${{ github.event.release.tag_name }}+${{ matrix.mc }}
           changelog: ${{ github.event.release.body }}

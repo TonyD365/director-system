@@ -39,7 +39,7 @@ public class RemoteItem extends Item {
         if (isDesk(level, pos, state)) {
             if (!level.isClientSide) {
                 stack.getOrCreateTag().putLong("desk", mainOf(pos, state).asLong());
-                player.displayClientMessage(Component.translatable("message.directorsystem.remote.tuned"), true);
+                player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.tuned"), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -47,10 +47,10 @@ public class RemoteItem extends Item {
             if (!level.isClientSide) {
                 var tag = stack.getTag();
                 if (tag == null || !tag.contains("desk")) {
-                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.nodesk"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.nodesk"), true);
                 } else if (level.getBlockEntity(mainOf(pos, state)) instanceof CcuBlockEntity ccu) {
                     ccu.link(BlockPos.of(tag.getLong("desk")));
-                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.ccu"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.ccu"), true);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -59,7 +59,7 @@ public class RemoteItem extends Item {
             if (!level.isClientSide) {
                 var tag = stack.getTag();
                 if (tag == null || !tag.contains("desk")) {
-                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.nodesk"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.nodesk"), true);
                 } else {
                     // links the whole wall of screens (same facing, touching) to the desk
                     var facing = state.getValue(ScreenBlock.FACING);
@@ -80,7 +80,7 @@ public class RemoteItem extends Item {
                             }
                         }
                     }
-                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.screen", n), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.screen", n), true);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -91,13 +91,13 @@ public class RemoteItem extends Item {
                 if (mic.camera != null) {
                     mic.camera = null;
                     mic.setChanged();
-                    player.displayClientMessage(Component.translatable("message.directorsystem.mic.released"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.mic.released"), true);
                 } else if (tag == null || !tag.contains("mic_cam")) {
-                    player.displayClientMessage(Component.translatable("message.directorsystem.mic.nocamera"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.mic.nocamera"), true);
                 } else {
                     mic.camera = BlockPos.of(tag.getLong("mic_cam"));
                     mic.setChanged();
-                    player.displayClientMessage(Component.translatable("message.directorsystem.mic.bound"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.mic.bound"), true);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -105,7 +105,7 @@ public class RemoteItem extends Item {
         if (state.getBlock() instanceof CameraBlock && player.isShiftKeyDown()) {
             if (!level.isClientSide) {
                 stack.getOrCreateTag().putLong("mic_cam", pos.asLong());
-                player.displayClientMessage(Component.translatable("message.directorsystem.mic.selected"), true);
+                player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.mic.selected"), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -113,12 +113,12 @@ public class RemoteItem extends Item {
             if (!level.isClientSide) {
                 var tag = stack.getTag();
                 if (tag == null || !tag.contains("desk") || !(level.getBlockEntity(BlockPos.of(tag.getLong("desk"))) instanceof DeskBlockEntity desk)) {
-                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.nodesk"), true);
+                    player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.nodesk"), true);
                 } else {
                     int slot = desk.togglePair(pos);
-                    player.displayClientMessage(slot >= 0 ? Component.translatable("message.directorsystem.remote.paired", slot + 1)
-                            : slot == -1 ? Component.translatable("message.directorsystem.remote.released")
-                            : Component.translatable("message.directorsystem.remote.full"), true);
+                    player.displayClientMessage(slot >= 0 ? Component.translatable("message.minecraft_live_director_system.remote.paired", slot + 1)
+                            : slot == -1 ? Component.translatable("message.minecraft_live_director_system.remote.released")
+                            : Component.translatable("message.minecraft_live_director_system.remote.full"), true);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

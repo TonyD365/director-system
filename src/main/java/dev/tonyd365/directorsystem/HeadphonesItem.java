@@ -48,7 +48,7 @@ public class HeadphonesItem extends Item implements Equipable {
         }
         if (!level.isClientSide && ctx.getPlayer() != null) {
             ctx.getItemInHand().getOrCreateTag().putLong("desk", main.asLong());
-            ctx.getPlayer().displayClientMessage(Component.translatable("message.directorsystem.headphones.bound"), true);
+            ctx.getPlayer().displayClientMessage(Component.translatable("message.minecraft_live_director_system.headphones.bound"), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -62,7 +62,7 @@ public class HeadphonesItem extends Item implements Equipable {
         if (!level.isClientSide) {
             boolean pvw = !monitorsPreview(stack);
             stack.getOrCreateTag().putBoolean("pvw", pvw);
-            player.displayClientMessage(Component.translatable(pvw ? "message.directorsystem.headphones.pvw" : "message.directorsystem.headphones.pgm"), true);
+            player.displayClientMessage(Component.translatable(pvw ? "message.minecraft_live_director_system.headphones.pvw" : "message.minecraft_live_director_system.headphones.pgm"), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

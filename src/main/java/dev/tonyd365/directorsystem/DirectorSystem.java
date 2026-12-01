@@ -23,7 +23,7 @@ import java.util.function.BiConsumer;
 
 /** Minecraft Live Director System: wireless cameras with tally lights, and a director desk that switches them. */
 public class DirectorSystem implements ModInitializer {
-    public static final String ID = "directorsystem";
+    public static final String ID = "minecraft_live_director_system";
     public static final Logger LOGGER = LoggerFactory.getLogger(ID);
 
     private static BlockBehaviour.Properties dark(float strength) {
@@ -106,7 +106,7 @@ public class DirectorSystem implements ModInitializer {
         CCU_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_control_unit"), FabricBlockEntityTypeBuilder.create(CcuBlockEntity::new, CCU).build());
         SCREEN_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("audience_screen"), FabricBlockEntityTypeBuilder.create(ScreenBlockEntity::new, SCREEN, MULTIVIEW).build());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), FabricItemGroup.builder()
-                .title(Component.translatable("itemGroup.directorsystem"))
+                .title(Component.translatable("itemGroup.minecraft_live_director_system"))
                 .icon(() -> CAMERA_ITEM.getDefaultInstance())
                 .displayItems((params, out) -> {
                     for (Item i : new Item[] {CAMERA_ITEM, SLIDER_ITEM, JIB_ITEM, CRANE_ITEM, HANDHELD, HEADPHONES, SHOTGUN_ITEM, BOOM_ITEM, LAVALIER_ITEM, DESK_ITEM, CCU_ITEM, SCREEN_ITEM, MULTIVIEW_ITEM, REMOTE}) {

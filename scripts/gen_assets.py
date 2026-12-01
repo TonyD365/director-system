@@ -7,7 +7,7 @@ things are the labels on key caps and plates, which come from one small atlas (l
 import json, os
 from PIL import Image, ImageDraw, ImageFont
 
-A = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/directorsystem")
+A = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/minecraft_live_director_system")
 def p(*a):
     f = os.path.join(A, *a); os.makedirs(os.path.dirname(f), exist_ok=True); return f
 def font(sz):
@@ -162,16 +162,16 @@ for L in (desk, ccu):
 def face(t, uv): return {"texture": t, "uv": uv}
 FAC = ("north", "east", "south", "west")
 def rot(i): return ((i + 2) % 4) * 90
-cabinet = {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "d": "directorsystem:block/deck", "particle": "directorsystem:block/desk_body"},
+cabinet = {"parent": "minecraft:block/block", "textures": {"b": "minecraft_live_director_system:block/desk_body", "d": "minecraft_live_director_system:block/deck", "particle": "minecraft_live_director_system:block/desk_body"},
            "elements": [{"from": [0, 0, 0], "to": [16, 8, 16], "faces": {k: face("#b", [0, 0, 16, 16]) for k in ("north", "east", "south", "west", "down", "up")}},
                         {"from": [0, 8, 0], "to": [16, 10, 16], "faces": {"up": face("#d", [0, 0, 16, 16]), **{k: face("#b", [0, 0, 16, 2]) for k in ("north", "east", "south", "west", "down")}}}]}
 json.dump(cabinet, open(p("models/block/console_cabinet.json"), "w"), indent=1)
-json.dump({"variants": {f"facing={fc}": {"model": "directorsystem:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC)}}, open(p("blockstates/director_desk.json"), "w"), indent=1)
-json.dump({"variants": {f"facing={fc},part={pt}": {"model": "directorsystem:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC) for pt in range(15)}}, open(p("blockstates/director_desk_part.json"), "w"), indent=1)
-json.dump({"variants": {f"facing={fc}": {"model": "directorsystem:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC)}}, open(p("blockstates/camera_control_unit.json"), "w"), indent=1)
-json.dump({"variants": {f"facing={fc},part={pt}": {"model": "directorsystem:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC) for pt in range(15)}}, open(p("blockstates/camera_control_unit_part.json"), "w"), indent=1)
-json.dump({"parent": "directorsystem:block/console_cabinet"}, open(p("models/item/director_desk.json"), "w"))
-json.dump({"parent": "directorsystem:block/console_cabinet"}, open(p("models/item/camera_control_unit.json"), "w"))
+json.dump({"variants": {f"facing={fc}": {"model": "minecraft_live_director_system:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC)}}, open(p("blockstates/director_desk.json"), "w"), indent=1)
+json.dump({"variants": {f"facing={fc},part={pt}": {"model": "minecraft_live_director_system:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC) for pt in range(15)}}, open(p("blockstates/director_desk_part.json"), "w"), indent=1)
+json.dump({"variants": {f"facing={fc}": {"model": "minecraft_live_director_system:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC)}}, open(p("blockstates/camera_control_unit.json"), "w"), indent=1)
+json.dump({"variants": {f"facing={fc},part={pt}": {"model": "minecraft_live_director_system:block/console_cabinet", "y": rot(i)} for i, fc in enumerate(FAC) for pt in range(15)}}, open(p("blockstates/camera_control_unit_part.json"), "w"), indent=1)
+json.dump({"parent": "minecraft_live_director_system:block/console_cabinet"}, open(p("models/item/director_desk.json"), "w"))
+json.dump({"parent": "minecraft_live_director_system:block/console_cabinet"}, open(p("models/item/camera_control_unit.json"), "w"))
 im = Image.new("RGBA", (4, 4), (255, 255, 255, 255)); save("textures/misc/white.png", im)
 
 # ---------------------------------------------------------------- cameras: bases (static) and heads (drawn live, they turn)
@@ -210,9 +210,9 @@ def crane_elements():   # the base of the crane camera: three legs, a spreader f
         out.append(el([fx - 0.4, 1.6, fz - 0.4], [fx + 0.4, 2.8, fz + 0.4], "#s"))
         out.append(el([fx + 1, 0.3, fz - 0.3], [fx + 1.6, 1.2, fz + 0.3], "#c"))   # the brake
     return out
-TEX = {"w": "directorsystem:block/wheel", "c": "directorsystem:block/camera", "s": "directorsystem:block/steel", "g": "directorsystem:block/lens", "v": "directorsystem:block/viewfinder"}
+TEX = {"w": "minecraft_live_director_system:block/wheel", "c": "minecraft_live_director_system:block/camera", "s": "minecraft_live_director_system:block/steel", "g": "minecraft_live_director_system:block/lens", "v": "minecraft_live_director_system:block/viewfinder"}
 def model(els, tally="off"):
-    return {"parent": "minecraft:block/block", "textures": {**TEX, "lamp": f"directorsystem:block/lamp_{tally}", "particle": "directorsystem:block/camera"}, "elements": els}
+    return {"parent": "minecraft:block/block", "textures": {**TEX, "lamp": f"minecraft_live_director_system:block/lamp_{tally}", "particle": "minecraft_live_director_system:block/camera"}, "elements": els}
 for t in ("off", "pvw", "pgm"):
     json.dump(model(head_elements(), t), open(p(f"models/block/camera_head_{t}.json"), "w"), indent=1)
 for kind, base in (("tripod", tripod_elements()), ("slider", slider_elements()), ("jib", jib_elements())):
@@ -225,7 +225,7 @@ json.dump(model(crane_elements()), open(p("models/block/crane_base.json"), "w"),
 json.dump(model(crane_elements() + [el([7.4, 16, -12], [8.6, 17.2, 24], "#s"), el([7, 15, -13], [9, 17, -11], "#c")]), open(p("models/item/crane_camera.json"), "w"), indent=1)
 im = Image.new("RGBA", (16, 16), (196, 30, 36, 255)); d_ = ImageDraw.Draw(im); d_.rectangle([0, 0, 15, 15], outline=(120, 14, 18)); d_.rectangle([6, 6, 9, 9], fill=(60, 60, 66)); save("textures/block/wheel.png", im)
 for block, kind in (("camera", "tripod"), ("slider_camera", "slider"), ("jib_camera", "jib"), ("crane_camera", "crane")):
-    json.dump({"variants": {f"facing={fc},tally={t}": {"model": f"directorsystem:block/{kind}_base", "y": rot_ if False else ((i + 0) % 4) * 90} for i, fc in enumerate(FAC) for t in ("off", "pvw", "pgm")}}, open(p(f"blockstates/{block}.json"), "w"), indent=1)
+    json.dump({"variants": {f"facing={fc},tally={t}": {"model": f"minecraft_live_director_system:block/{kind}_base", "y": rot_ if False else ((i + 0) % 4) * 90} for i, fc in enumerate(FAC) for t in ("off", "pvw", "pgm")}}, open(p(f"blockstates/{block}.json"), "w"), indent=1)
 
 # ---------------------------------------------------------------- microphones and headphones
 def mic_model(els): return model(els)
@@ -234,26 +234,26 @@ boom = [el([3, 0, 3], [13, 1, 13], "#s"), el([7.5, 1, 7.5], [8.5, 15, 8.5], "#s"
 lav = [el([6, 0, 6], [10, 1, 10], "#s"), el([7.8, 1, 7.8], [8.2, 8, 8.2], "#c"), el([7.3, 8, 7.3], [8.7, 9.6, 8.7], "#s")]
 for name, els in (("shotgun_microphone", shotgun), ("boom_microphone", boom), ("lavalier_microphone", lav)):
     json.dump(model(els), open(p(f"models/block/{name}.json"), "w"), indent=1)
-    json.dump({"variants": {"": {"model": f"directorsystem:block/{name}"}}}, open(p(f"blockstates/{name}.json"), "w"), indent=1)
-    json.dump({"parent": f"directorsystem:block/{name}"}, open(p(f"models/item/{name}.json"), "w"))
+    json.dump({"variants": {"": {"model": f"minecraft_live_director_system:block/{name}"}}}, open(p(f"blockstates/{name}.json"), "w"), indent=1)
+    json.dump({"parent": f"minecraft_live_director_system:block/{name}"}, open(p(f"models/item/{name}.json"), "w"))
 im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 d.arc([2, 1, 13, 12], 180, 360, fill=(70, 74, 84), width=2); d.rectangle([1, 6, 4, 12], fill=(38, 40, 46), outline=(20, 20, 24)); d.rectangle([11, 6, 14, 12], fill=(38, 40, 46), outline=(20, 20, 24))
 d.rectangle([2, 8, 3, 10], fill=ORANGE); save("textures/item/director_headphones.png", im)
-json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "directorsystem:item/director_headphones"}}, open(p("models/item/director_headphones.json"), "w"))
+json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft_live_director_system:item/director_headphones"}}, open(p("models/item/director_headphones.json"), "w"))
 
 # ---------------------------------------------------------------- audience / multiview screens
-screen = {"parent": "minecraft:block/block", "textures": {"b": "directorsystem:block/desk_body", "f": "directorsystem:block/screen_front", "particle": "directorsystem:block/desk_body"},
+screen = {"parent": "minecraft:block/block", "textures": {"b": "minecraft_live_director_system:block/desk_body", "f": "minecraft_live_director_system:block/screen_front", "particle": "minecraft_live_director_system:block/desk_body"},
           "elements": [{"from": [0, 0, 0], "to": [16, 16, 3], "faces": {"south": face("#f", [0, 0, 16, 16]), **{k: face("#b", [0, 0, 16, 3]) for k in ("north", "east", "west", "up", "down")}}}]}
 json.dump(screen, open(p("models/block/audience_screen.json"), "w"), indent=1)
 for b in ("audience_screen", "multiview_screen"):
-    json.dump({"variants": {f"facing={fc}": {"model": "directorsystem:block/audience_screen", "y": rot(i)} for i, fc in enumerate(FAC)}}, open(p(f"blockstates/{b}.json"), "w"), indent=1)
-    json.dump({"parent": "directorsystem:block/audience_screen"}, open(p(f"models/item/{b}.json"), "w"))
+    json.dump({"variants": {f"facing={fc}": {"model": "minecraft_live_director_system:block/audience_screen", "y": rot(i)} for i, fc in enumerate(FAC)}}, open(p(f"blockstates/{b}.json"), "w"), indent=1)
+    json.dump({"parent": "minecraft_live_director_system:block/audience_screen"}, open(p(f"models/item/{b}.json"), "w"))
 
 # ---------------------------------------------------------------- remote item and mod icon
 im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 d.rectangle([5, 6, 10, 15], fill=BODY, outline=(15, 15, 18)); d.line([(6, 6), (6, 1)], fill=(120, 122, 130)); d.rectangle([6, 8, 7, 9], fill=GREEN); d.rectangle([8, 8, 9, 9], fill=ORANGE)
 d.rectangle([6, 11, 9, 13], fill=(64, 67, 76)); save("textures/item/pairing_remote.png", im)
-json.dump({"parent": "minecraft:item/handheld", "textures": {"layer0": "directorsystem:item/pairing_remote"}}, open(p("models/item/pairing_remote.json"), "w"))
+json.dump({"parent": "minecraft:item/handheld", "textures": {"layer0": "minecraft_live_director_system:item/pairing_remote"}}, open(p("models/item/pairing_remote.json"), "w"))
 im = Image.new("RGB", (128, 128), (24, 25, 29)); d = ImageDraw.Draw(im)
 d.rounded_rectangle([14, 38, 100, 92], 8, fill=(52, 55, 64)); d.rectangle([84, 52, 118, 78], fill=(40, 42, 49)); d.ellipse([92, 56, 112, 76], fill=(15, 16, 20))
 d.ellipse([22, 46, 40, 64], fill=ORANGE); d.ellipse([46, 46, 64, 64], fill=GREEN); d.line([(30, 38), (22, 14)], fill=(130, 132, 140), width=3); d.line([(52, 38), (60, 14)], fill=(130, 132, 140), width=3)

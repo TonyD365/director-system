@@ -43,13 +43,13 @@ public class HandheldCameraItem extends Item {
             if (slot >= 0) {
                 stack.getOrCreateTag().putLong("desk", main.asLong());
                 stack.getOrCreateTag().putInt("slot", slot);
-                player.displayClientMessage(Component.translatable("message.directorsystem.handheld.paired", slot + 1), true);
+                player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.handheld.paired", slot + 1), true);
             } else if (slot == -1) {
                 stack.removeTagKey("desk");
                 stack.removeTagKey("slot");
-                player.displayClientMessage(Component.translatable("message.directorsystem.handheld.released"), true);
+                player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.handheld.released"), true);
             } else {
-                player.displayClientMessage(Component.translatable("message.directorsystem.remote.full"), true);
+                player.displayClientMessage(Component.translatable("message.minecraft_live_director_system.remote.full"), true);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
