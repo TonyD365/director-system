@@ -427,7 +427,7 @@ public final class Feeds {
     private static java.lang.reflect.Method irisInUse;
     private static Object irisApi;
 
-    private static TextureTarget target(int w, int h) {
+    private static RenderTarget target(int w, int h) {
         return targets.computeIfAbsent(((long) w << 32) | h, k -> new TextureTarget(w, h, true, Minecraft.ON_OSX));
     }
 
@@ -518,6 +518,8 @@ public final class Feeds {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             if (small) {
                 ((MinecraftAccessor) mc).directorsystem$setMainRenderTarget(draw);
+            }
+            if (small) {
                 aspect = 16F / 9F;
             }
             // between frames the window's own framebuffer is bound: draw into the main one, or the picture is the last finished frame (hotbar and all)
@@ -529,7 +531,17 @@ public final class Feeds {
             cam.directorsystem$setEyeHeight(0);
             cam.directorsystem$setEyeHeightOld(0);
             fovOverride = 70F - 58F * zoom;
-            mc.gameRenderer.renderLevel(1.0F, Util.getNanos(), new PoseStack());
+            // the entity outline buffer is window-sized and swallows every entity when the main target is another size: no outlines in pictures
+            var lra = (dev.tonyd365.directorsystem.mixin.LevelRendererAccessor) mc.levelRenderer;
+            RenderTarget savedEntityTarget = lra.directorsystem$entityTarget();
+            if (small) {
+                lra.directorsystem$setEntityTarget(null);
+            }
+            try {
+                mc.gameRenderer.renderLevel(1.0F, Util.getNanos(), new PoseStack());
+            } finally {
+                lra.directorsystem$setEntityTarget(savedEntityTarget);
+            }
             int sw = Math.min(draw.width, draw.height * 16 / 9), sh = sw * 9 / 16, sx = (draw.width - sw) / 2, sy = (draw.height - sh) / 2;
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw.frameBufferId);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, f.rt.frameBufferId);
