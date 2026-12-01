@@ -54,7 +54,12 @@ public class ConsoleBlock extends BaseEntityBlock {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction f = ctx.getHorizontalDirection().getOpposite();
         for (int part = 0; part < panel.parts(); part++) {
-            if (part != panel.mainCol && !ctx.getLevel().getBlockState(panel.partPos(ctx.getClickedPos(), f, part)).canBeReplaced()) {
+            BlockPos p = panel.partPos(ctx.getClickedPos(), f, part);
+            if (part != panel.mainCol && !ctx.getLevel().getBlockState(p).canBeReplaced()) {
+                return null;
+            }
+            // the other parts are placed without the usual check for entities: never put a console on top of someone
+            if (!ctx.getLevel().isUnobstructed(DirectorSystem.DESK_PART.defaultBlockState(), p, CollisionContext.empty())) {
                 return null;
             }
         }

@@ -446,6 +446,14 @@ final class SelfTest {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, bp, false));
             }
             case 372 -> check("clicking a desk key while standing on the desk does not move the player (y " + mc.player.getY() + ", view " + (mc.getCameraEntity() == mc.player ? "own" : "foreign") + ")", Math.abs(mc.player.getY() - (y + 0.625)) < 0.01 && mc.getCameraEntity() == mc.player);
+            case 380 -> server.execute(() -> {
+                var pl = level.getServer().getPlayerList().getPlayers().get(0);
+                pl.teleportTo(level, 31.5, y, 20.5, 0F, 0F);
+                var ctx = new net.minecraft.world.item.context.BlockPlaceContext(pl, InteractionHand.MAIN_HAND, new ItemStack(DirectorSystem.DESK_ITEM),
+                        new BlockHitResult(new Vec3(30.5, y, 20.5), Direction.UP, new BlockPos(30, y - 1, 20), false));
+                check("placing a console where the player stands inside its footprint is refused", DirectorSystem.DESK.getStateForPlacement(ctx) == null);
+                pl.teleportTo(level, 0.5, y, 3.4, 180F, 0F);
+            });
             case 374 -> server.execute(() -> look(level, 0.5, y, 3.4, -4.0, y + 1.2, -6.0));
             case 410 -> {
                 log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
