@@ -377,6 +377,17 @@
    "style": "pvw"
   },
   {
+   "id": "shift",
+   "kind": "button",
+   "x": 590,
+   "y": 62,
+   "w": 52,
+   "h": 52,
+   "hint": "SHIFT: the keys switch between cameras 1-16 and 17-32 (lit when program or preview is on the other page)",
+   "text": "SHIFT",
+   "style": "trans"
+  },
+  {
    "id": "cut",
    "kind": "button",
    "x": 14,

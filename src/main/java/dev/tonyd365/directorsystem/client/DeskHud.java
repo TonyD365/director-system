@@ -70,7 +70,7 @@ public final class DeskHud {
             return;
         }
         for (var d : Feeds.desks) {
-            for (int i = 0; i < 16; i++) {
+            for (int i = 0; i < dev.tonyd365.directorsystem.DeskBlockEntity.SLOTS; i++) {
                 if (mc.player.getUUID().equals(d.men[i]) && d.status[i] == dev.tonyd365.directorsystem.DeskBlockEntity.OK) {
                     var t = d.tallyOf(i);
                     int col = t == dev.tonyd365.directorsystem.Tally.PGM ? 0xFFFF8A1F : t == dev.tonyd365.directorsystem.Tally.PVW ? 0xFF2EE86A : 0x66FFFFFF;

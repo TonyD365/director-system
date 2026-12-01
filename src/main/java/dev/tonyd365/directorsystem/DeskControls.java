@@ -12,8 +12,9 @@ public final class DeskControls {
     public static void press(DeskBlockEntity d, Panel.Control c, Panel.Pt p) {
         String[] id = c.id().split("\\.");
         switch (id[0]) {
-            case "pgm" -> d.setPgm(Integer.parseInt(id[1]) == 16 ? -1 : Integer.parseInt(id[1]));
-            case "pvw" -> d.setPvw(Integer.parseInt(id[1]) == 16 ? -1 : Integer.parseInt(id[1]));
+            case "pgm" -> d.setPgm(d.slotOfKey(Integer.parseInt(id[1])));
+            case "pvw" -> d.setPvw(d.slotOfKey(Integer.parseInt(id[1])));
+            case "shift" -> d.togglePage();
             case "cut" -> d.cut();
             case "auto" -> d.auto();
             case "ftb" -> d.fadeToBlack();
@@ -60,6 +61,7 @@ public final class DeskControls {
     public static String readout(DeskBlockEntity d, Panel.Control c) {
         String[] id = c.id().split("\\.");
         String extra = switch (id[0]) {
+            case "shift" -> "keys show cameras " + (d.page * DeskBlockEntity.KEYS + 1) + " to " + (d.page * DeskBlockEntity.KEYS + DeskBlockEntity.KEYS);
             case "pgm" -> "now " + (d.pgm < 0 ? "black" : "camera " + (d.pgm + 1));
             case "pvw" -> "now " + (d.pvw < 0 ? "nothing" : "camera " + (d.pvw + 1));
             case "tbar" -> Math.round(d.tbar * 100) + "%";

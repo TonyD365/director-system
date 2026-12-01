@@ -86,6 +86,7 @@ for i in range(17):
     x = 56 + 31 * i; t = str(i + 1) if i < 16 else "BLK"
     desk.ctl(f"pgm.{i}", "button", x, 62, 28, 22, "Program: " + ("black" if i == 16 else f"camera {i+1}"), t, "pgm")
     desk.ctl(f"pvw.{i}", "button", x, 92, 28, 22, "Preview: " + ("nothing" if i == 16 else f"camera {i+1}"), t, "pvw")
+desk.ctl("shift", "button", 590, 62, 52, 52, "SHIFT: the keys switch between cameras 1-16 and 17-32 (lit when program or preview is on the other page)", "SHIFT", "trans")
 desk.plate(8, 128, 152, 122, "TRANSITION")
 for i, (id, t, st, hint) in enumerate((("cut", "CUT", "trans", "Cut: swap preview and program"), ("auto", "AUTO", "trans", "Auto: mix preview onto program"), ("ftb", "FTB", "ftb", "Fade to black"))):
     desk.ctl(id, "button", 14 + 48 * i, 144, 44, 42, hint, t, st)
@@ -128,7 +129,8 @@ ccu.plate(8, 30, 496, 52, "CAMERA CONTROL UNIT")
 ccu.extras.append(("lcd", 16, 40, 480, 38))
 ccu.plate(8, 90, 368, 64, "CAMERA SELECT")
 for i in range(16):
-    ccu.ctl(f"sel.{i}", "button", 16 + 44 * (i % 8), 100 + 26 * (i // 8), 40, 22, f"Control camera {i+1}", str(i + 1), "sel")
+    ccu.ctl(f"sel.{i}", "button", 16 + 38 * (i % 8), 100 + 26 * (i // 8), 36, 22, f"Control camera {i+1} (of the page showing: SHIFT swaps 1-16 / 17-32)", str(i + 1), "sel")
+ccu.ctl("sel.shift", "button", 322, 100, 48, 48, "SHIFT: cameras 1-16 / 17-32 (lit when the selected camera is on the other page)", "SHIFT", "trans")
 ccu.plate(8, 160, 150, 92, "PAN / TILT")
 ccu.ctl("stick", "stick", 24, 172, 118, 74, "Pan / tilt: hold the right button towards a side, scroll to zoom")
 ccu.plate(164, 160, 70, 92, "")

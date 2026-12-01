@@ -43,6 +43,11 @@ final class ConsoleGfx {
      * @param lit the colour (rgb) a control is lit in, or -1 when it is not lit; lit keys are drawn lower, as if pressed
      */
     static void base(PanelDraw g, Panel panel, ToIntFunction<Panel.Control> lit) {
+        base(g, panel, lit, Panel.Control::text);
+    }
+
+    /** As above, with the text on each key given by {@code label} (the numbers on the keys change with the SHIFT page). */
+    static void base(PanelDraw g, Panel panel, ToIntFunction<Panel.Control> lit, java.util.function.Function<Panel.Control, String> label) {
         for (Panel.Plate p : panel.plates()) {
             g.box(p.x(), p.y(), p.w(), p.h(), KEY_Y, PLATE_H, 0x2D3039);
             g.box(p.x(), p.y(), p.w(), 1.5, KEY_Y + PLATE_H, 0.25, 0x555965);
@@ -61,10 +66,11 @@ final class ConsoleGfx {
                     int rgb = on >= 0 ? on : cap(c.style());
                     double h = on >= 0 ? PRESSED_H : KEY_H;
                     g.box(c.x(), c.y(), c.w(), c.h(), KEY_Y + PLATE_H, h, rgb);
-                    if (!c.text().isEmpty()) {
-                        double s = Math.min(1.15, (c.w() - 4) / Math.max(1, PanelDraw.width(c.text(), 1)));
+                    String text = label.apply(c);
+                    if (!text.isEmpty()) {
+                        double s = Math.min(1.15, (c.w() - 4) / Math.max(1, PanelDraw.width(text, 1)));
                         int ink = on >= 0 && !c.style().equals("col") ? 0xFF101010 : ink(c.style());
-                        g.textCentered(c.text(), c.x(), c.x() + c.w(), c.y() + (c.h() - 9 * s) / 2, KEY_Y + PLATE_H + h, s, ink);
+                        g.textCentered(text, c.x(), c.x() + c.w(), c.y() + (c.h() - 9 * s) / 2, KEY_Y + PLATE_H + h, s, ink);
                     }
                 }
                 case "fader" -> {

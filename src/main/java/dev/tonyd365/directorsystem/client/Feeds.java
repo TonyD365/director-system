@@ -203,8 +203,10 @@ public final class Feeds {
         return drawing ? feed(desk, slot, false) : want(feed(desk, slot, false), apparent, 0);
     }
 
-    public static Feed multiview(BlockPos desk, double apparent) {
-        return drawing ? feed(desk, -2, false) : want(feed(desk, -2, false), apparent, 0);
+    /** The multiview of one page of sixteen inputs (page 0 = 1-16, page 1 = 17-32): feeds -2 and -3. */
+    public static Feed multiview(BlockPos desk, int page, double apparent) {
+        int slot = -2 - page;
+        return drawing ? feed(desk, slot, false) : want(feed(desk, slot, false), apparent, 0);
     }
 
     public static Feed program(BlockPos desk, double apparent) {
@@ -297,8 +299,9 @@ public final class Feeds {
             if (ns - f.wantedNs > WANT_NS || !(level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
                 continue;
             }
-            if (f.slot == -2) {
-                for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+            if (f.slot <= -2) {
+                for (int k = 0; k < DeskBlockEntity.KEYS; k++) {
+                    int i = (-2 - f.slot) * DeskBlockEntity.KEYS + k;
                     if (d.status[i] == DeskBlockEntity.OK) {
                         want(feed(f.desk, i, false), f.apparentNow * 0.25, 0);
                     }
@@ -363,7 +366,7 @@ public final class Feeds {
             role = f.slot == d.pgm ? 15 : f.slot == d.pvw ? 10 : 1;
         } else if (f.slot == -1) {
             role = 15;
-        } else if (f.slot == -2) {
+        } else if (f.slot <= -2) {
             role = 10;
         }
         double r = Math.max(role, f.reqRate);
@@ -454,6 +457,10 @@ public final class Feeds {
             zoom = 0.2F;
         } else {
             BlockPos p = d.camPos(f.slot);
+            if (p != null && d.status[f.slot] == DeskBlockEntity.OK && !level.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+                notice(mc, f, "OUT OF VIEW DISTANCE");   // the server has it, this client does not (beyond the view distance)
+                return;
+            }
             if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
                 f.valid = false;
                 return;
@@ -475,6 +482,11 @@ public final class Feeds {
             pitch = rig.pitch;
         }
         lastLens = new Vec3(x, y, z);
+        // a camera beyond the view distance has no chunks here: say so, never a black or empty picture
+        if (!level.getChunkSource().hasChunk(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4)) {
+            notice(mc, f, "OUT OF VIEW DISTANCE");
+            return;
+        }
         marker.setPos(x, y, z);
         marker.xo = marker.xOld = x;
         marker.yo = marker.yOld = y;
@@ -548,6 +560,39 @@ public final class Feeds {
         }
     }
 
+    /** A picture that says why there is none. */
+    private static void notice(Minecraft mc, Feed f, String text) {
+        f.rt.bindWrite(true);
+        RenderSystem.clearColor(0.05F, 0.06F, 0.09F, 1);
+        RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        Matrix4f savedProj = RenderSystem.getProjectionMatrix();
+        var savedSort = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, W, H, 0, 1000, 21000), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
+        mv.translate(0, 0, -11000);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        g.pose().pushPose();
+        g.pose().translate(W / 2F, H / 2F - 12, 0);
+        g.pose().scale(2.5F, 2.5F, 1);
+        g.drawCenteredString(mc.font, text, 0, 0, 0xFFFFB060);
+        g.pose().popPose();
+        g.flush();
+        f.valid = true;
+        f.seq++;
+        f.renderedNs = System.nanoTime();
+        mv.popPose();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(savedProj, savedSort);
+        RenderSystem.enableDepthTest();
+        mc.getMainRenderTarget().bindWrite(true);
+    }
+
     // ---- the program picture: camera (or a mix of two) with the graphics over it ----
 
     private static void compose(Minecraft mc, Feed f) {
@@ -617,8 +662,9 @@ public final class Feeds {
         RenderSystem.defaultBlendFunc();
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         int cw = W / 4, ch = H / 4;
-        for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
-            int x = (i % 4) * cw, y = (i / 4) * ch;
+        for (int k = 0; k < DeskBlockEntity.KEYS; k++) {
+            int i = (-2 - f.slot) * DeskBlockEntity.KEYS + k;
+            int x = (k % 4) * cw, y = (k / 4) * ch;
             Feed c = feeds.get(key(f.desk, i, false));
             g.fill(x, y, x + cw, y + ch, 0xFF0B0E18);
             if (c != null && c.valid && d.status[i] == DeskBlockEntity.OK) {

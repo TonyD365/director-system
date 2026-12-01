@@ -14,14 +14,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Sound for the HTTP output. A client that serves pictures to OBS also serves sound: it tells the server it is
- * listening, and the server sends it the sounds the microphones hear (bus 0..15 = one camera, bus 16 = program), which
+ * listening, and the server sends it the sounds the microphones hear (bus 0..31 = one camera, bus 32 = program), which
  * the client mixes into a WAV stream (see client/AudioMixer).
  */
 public final class AudioNet {
     public static final ResourceLocation LISTEN = DirectorSystem.id("audio_listen");
     public static final ResourceLocation EVENT = DirectorSystem.id("audio_event");
     public static final ResourceLocation PCM = DirectorSystem.id("audio_pcm");
-    public static final int PROGRAM = 16;
+    public static final int PROGRAM = DeskBlockEntity.SLOTS;
     private static final Set<UUID> LISTENERS = ConcurrentHashMap.newKeySet();
 
     private AudioNet() {
