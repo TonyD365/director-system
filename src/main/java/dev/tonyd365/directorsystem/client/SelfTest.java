@@ -16,6 +16,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -29,19 +30,18 @@ import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * {@code -Pselftest=true}: builds a 3x2 desk, sixteen paired cameras and an audience screen wall in a flat world, then
- * operates the desk the way a player does (right-click on the panel at a position, found through the same hit-to-control
- * mapping) and checks the tally colour of every camera after each step: PGM orange, PVW green, off otherwise. It also
- * checks fader, camera control and graphics controls, fetches the program and a camera picture over HTTP, takes pictures,
- * prints PASS or FAIL and quits.
+ * {@code -Pselftest=true}: builds a 5x3 desk, a camera control unit, sixteen paired cameras (tripods, a slider, a jib),
+ * an audience screen and a multiview screen in a flat world, then operates them the way a player does: a right-click on
+ * the panel at a position, found through the same hit-to-control mapping. It checks the tally colour of every camera after
+ * each step (PGM orange, PVW green, off otherwise), the T-bar, the joystick (held, springing back), faders, presets and
+ * the graphics, fetches the program and a camera picture over HTTP, takes pictures, prints PASS or FAIL and quits.
  */
 final class SelfTest {
     private static final AtomicInteger failures = new AtomicInteger(), checks = new AtomicInteger();
+    private static final int[] SHOTS = {230, 262, 292, 322, 352};
     private static int stage, tick, y;
-    private static final BlockPos desk = new BlockPos(0, 0, 0);
-    private static BlockPos main;
+    private static BlockPos main, ccuMain;
     private static final BlockPos[] cams = new BlockPos[16];
-    private static volatile String httpResult = "not run";
 
     private SelfTest() {
     }
@@ -64,7 +64,6 @@ final class SelfTest {
         log((ok ? "PASS " : "FAIL ") + name);
     }
 
-    /** Every camera's tally against what the buses say: slots in {@code pgm} orange, {@code pvw} green, the rest off. */
     private static void expect(ServerLevel level, String step, int pvw, int... pgm) {
         StringBuilder bad = new StringBuilder();
         for (int i = 0; i < 16; i++) {
@@ -78,7 +77,7 @@ final class SelfTest {
                 want = Tally.PVW;
             }
             var s = level.getBlockState(cams[i]);
-            Tally got = s.is(DirectorSystem.CAMERA) ? s.getValue(CameraBlock.TALLY) : null;
+            Tally got = s.getBlock() instanceof CameraBlock ? s.getValue(CameraBlock.TALLY) : null;
             if (got != want) {
                 bad.append(" cam").append(i + 1).append('=').append(got).append("(wanted ").append(want).append(')');
             }
@@ -90,25 +89,38 @@ final class SelfTest {
         return (DeskBlockEntity) level.getBlockEntity(main);
     }
 
-    /** Panel point -> world position on the console top, as a player's crosshair would hit it. */
-    private static Vec3 world(Direction f, double u, double v) {
-        Direction r = f.getCounterClockWise();
-        double along = u / Panel.PX - 1.5, deep = v / Panel.PX - 0.5;
-        return new Vec3(main.getX() + 0.5 + r.getStepX() * along + f.getStepX() * deep, main.getY() + 10 / 16.0, main.getZ() + 0.5 + r.getStepZ() * along + f.getStepZ() * deep);
+    private static CcuBlockEntity ccu(ServerLevel level) {
+        return (CcuBlockEntity) level.getBlockEntity(ccuMain);
+    }
+
+    /** Panel point -> world position on the console top, as a player's crosshair would hit it (consoles face south). */
+    private static Vec3 world(Panel panel, BlockPos mainPos, double u, double v) {
+        return new Vec3(mainPos.getX() + 0.5 + (u / Panel.PX - panel.mainCol - 0.5), mainPos.getY() + 10.5 / 16.0, mainPos.getZ() + 0.5 + (v / Panel.PX - 0.5));
     }
 
     /** Right-click the control at (fx, fy) of its rectangle, through the block's real use method. */
-    private static void click(ServerLevel level, String id, double fx, double fy) {
-        Panel.Control c = Panel.byId(id);
-        Vec3 hit = world(Direction.SOUTH, c.x() + c.w() * fx, c.y() + c.h() * fy);
+    private static void click(ServerLevel level, Panel panel, BlockPos mainPos, String id, double fx, double fy) {
+        Panel.Control c = panel.byId(id);
+        Vec3 hit = world(panel, mainPos, c.x() + c.w() * fx, c.y() + c.h() * fy);
         BlockPos bp = BlockPos.containing(hit);
         var player = level.getServer().getPlayerList().getPlayers().get(0);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.getBlockState(bp).use(level, player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, bp, false));
     }
 
-    private static void click(ServerLevel level, String id) {
-        click(level, id, 0.5, 0.5);
+    private static void desk(ServerLevel level, String id) {
+        click(level, Panel.DESK, main, id, 0.5, 0.5);
+    }
+
+    private static void unit(ServerLevel level, String id, double fx, double fy) {
+        click(level, Panel.CCU, ccuMain, id, fx, fy);
+    }
+
+    private static void hold(ServerLevel level, String id, double fx, double fy, int ticks) {
+        Panel.Control c = Panel.CCU.byId(id);
+        for (int i = 0; i < ticks; i++) {
+            ccu(level).hold(c, new Panel.Pt(c.x() + c.w() * fx, c.y() + c.h() * fy));
+        }
     }
 
     private static void shot(Minecraft mc, String name) {
@@ -125,22 +137,16 @@ final class SelfTest {
         p.onUpdateAbilities();
     }
 
-    private static void fetch(String name, String path) {
+    private static void fetch(String path) {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + Integer.getInteger("directorsystem.httpPort", 8765) + path).openConnection();
             c.setReadTimeout(8000);
             byte[] b = c.getInputStream().readAllBytes();
             boolean jpeg = b.length > 2000 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8;
-            Files.write(Minecraft.getInstance().gameDirectory.toPath().resolve("ds-http-" + name + ".jpg"), b);
-            log((jpeg ? "PASS" : "FAIL") + " HTTP " + path + ": " + b.length + " bytes, JPEG " + jpeg);
-            checks.incrementAndGet();
-            if (!jpeg) {
-                failures.incrementAndGet();
-            }
+            Files.write(Minecraft.getInstance().gameDirectory.toPath().resolve("ds-http-" + path.replaceAll("[^a-z0-9]+", "-") + ".jpg"), b);
+            check("HTTP " + path + ": " + b.length + " bytes, JPEG " + jpeg, jpeg);
         } catch (Exception e) {
-            log("FAIL HTTP " + path + ": " + e);
-            checks.incrementAndGet();
-            failures.incrementAndGet();
+            check("HTTP " + path + ": " + e, false);
         }
     }
 
@@ -172,79 +178,109 @@ final class SelfTest {
         }
         switch (tick) {
             case 100 -> server.execute(() -> {
-                click(level, "pgm.0");
-                click(level, "pvw.1");
+                desk(level, "pgm.0");
+                desk(level, "pvw.1");
                 expect(level, "right-click PGM 1, PVW 2", 1, 0);
             });
-            case 110 -> server.execute(() -> click(level, "auto"));
+            case 110 -> server.execute(() -> desk(level, "auto"));
             case 115 -> server.execute(() -> expect(level, "AUTO mix running (both on air)", 1, 0, 1));
             case 150 -> server.execute(() -> expect(level, "after AUTO", 0, 1));
             case 155 -> server.execute(() -> {
-                click(level, "cut");
+                desk(level, "cut");
                 expect(level, "CUT", 1, 0);
             });
             case 158 -> server.execute(() -> {
-                click(level, "ftb");
+                desk(level, "ftb");
                 expect(level, "FTB (black on program)", 1);
             });
             case 160 -> server.execute(() -> {
-                click(level, "pgm.15");
-                expect(level, "PGM 16 (the sixteenth camera)", 1, 15);
+                desk(level, "pgm.15");
+                expect(level, "PGM 16 (the sixteenth camera, a jib)", 1, 15);
+                desk(level, "rate.2");
+                check("auto mix length key (2 s)", desk(level).mixLen == 40);
+                desk(level, "screen.2");
+                check("audience screens show all cameras", desk(level).screenSrc == 2);
+                desk(level, "screen.0");
             });
             case 162 -> server.execute(() -> {
                 var d = desk(level);
-                click(level, "ptz.next");
-                check("camera control: select next camera", d.ctrlSel == 1);
-                Panel.Control stick = Panel.byId("ptz.stick");
-                for (int i = 0; i < 10; i++) {
-                    DeskControls.hold(d, stick, new Panel.Pt(stick.x() + stick.w() * 0.9, stick.y() + stick.h() * 0.3));
-                }
-                check("camera control: holding the joystick pans right and tilts up fast (10 ticks: pan " + d.pan[1] + ", tilt " + d.tilt[1] + ")", d.pan[1] > 30 && d.tilt[1] > 8);
-                click(level, "ptz.zoom", 0.5, 0.2);
-                check("camera control: zoom fader (zoom " + d.zoom[1] + ")", d.zoom[1] > 0.7F && d.zoom[1] < 0.9F);
-                DeskControls.scroll(d, Panel.byId("ptz.zoom"), -1);
-                check("camera control: mouse wheel zoom out (zoom " + d.zoom[1] + ")", d.zoom[1] > 0.7F && d.zoom[1] < 0.8F);
-                click(level, "ptz.home");
-                check("camera control: home", d.pan[1] == 0 && d.tilt[1] == 0 && d.zoom[1] == 0);
-                click(level, "ptz.prev");
-                check("camera control: select previous camera", d.ctrlSel == 0);
+                var u = ccu(level);
+                check("desk panel has no camera control any more", Panel.DESK.byId("ptz.stick") == null && Panel.DESK.byId("stick") == null);
+                unit(level, "sel.14", 0.5, 0.5);
+                check("control unit: select camera 15 (the slider)", d.ctrlSel == 14);
+                hold(level, "stick", 0.95, 0.2, 10);
+                check("control unit: held joystick pans right and tilts up (10 ticks: pan " + d.pan[14] + ", tilt " + d.tilt[14] + ")", d.pan[14] > 30 && d.tilt[14] > 8);
+                float[] held = u.stick(level.getGameTime());
+                check("joystick knob follows the hand (x " + held[0] + ", y " + held[1] + ")", held[0] > 0.8F && held[1] < -0.3F);
+                float[] released = u.stick(level.getGameTime() + 3);
+                check("joystick springs back to the centre as soon as it is let go", released[0] == 0 && released[1] == 0);
+                unit(level, "zoom", 0.5, 0.2);
+                check("control unit: zoom fader (zoom " + d.zoom[14] + ")", d.zoom[14] > 0.7F && d.zoom[14] < 0.9F);
+                unit(level, "track", 0.5, 0.05);
+                check("control unit: track fader moves the slider (track " + d.track[14] + ")", d.track[14] > 0.9F);
+                CcuControls.scroll(u, Panel.CCU.byId("zoom"), -1);
+                check("control unit: mouse wheel zooms out (zoom " + d.zoom[14] + ")", d.zoom[14] > 0.7F && d.zoom[14] < 0.8F);
+                unit(level, "store", 0.5, 0.5);
+                unit(level, "preset.0", 0.5, 0.5);
+                check("control unit: STORE then P1 saves the position", d.hasPreset[14][0] && Math.abs(d.presets[14][0][0] - d.pan[14]) < 0.01F && !d.storeArmed);
+                hold(level, "stick", 0.05, 0.8, 12);
+                check("control unit: joystick the other way (pan " + d.pan[14] + ")", d.pan[14] < d.presets[14][0][0] - 20);
+                unit(level, "speed.2", 0.5, 0.5);
+                unit(level, "preset.0", 0.5, 0.5);
+                unit(level, "sel.15", 0.5, 0.5);
+                unit(level, "track", 0.5, 0.8);
+                check("control unit: the jib's boom (track " + d.track[15] + ")", d.ctrlSel == 15 && d.track[15] < 0.3F);
             });
-            case 165 -> server.execute(() -> {
+            case 198 -> server.execute(() -> {
                 var d = desk(level);
-                click(level, "tbar", 0.5, 0.9);
-                check("T-bar: pushed part way mixes both cameras on air (tbar " + d.tbar + ")", d.tbar > 0 && d.tbar < 0.3F && d.tallyOf(1) == Tally.PGM && d.tallyOf(15) == Tally.PGM);
-                click(level, "tbar", 0.5, 0.0);
-                check("T-bar: pushed to the end swaps program and preview", d.pgm == 1 && d.pvw == 15 && d.tbar == 0);
-                expect(level, "after T-bar", 15, 1);
+                check("control unit: preset recall moves the camera back (pan " + d.pan[14] + ")", Math.abs(d.pan[14] - d.presets[14][0][0]) < 0.01F);
+                unit(level, "sel.14", 0.5, 0.5);
+                unit(level, "home", 0.5, 0.5);
             });
-            case 168 -> server.execute(() -> {
+            case 236 -> server.execute(() -> {
                 var d = desk(level);
+                check("control unit: HOME centres the camera (pan " + d.pan[14] + ", zoom " + d.zoom[14] + ")", d.pan[14] == 0 && d.tilt[14] == 0 && d.zoom[14] == 0);
+                unit(level, "sel.14", 0.5, 0.5);
+                unit(level, "track", 0.5, 0.3);
+                unit(level, "zoom", 0.5, 0.7);
+            });
+            case 192 -> server.execute(() -> {
+                var d = desk(level);
+                desk(level, "pgm.8");
+                desk(level, "pvw.7");
+                desk(level, "tbar");
+                click(level, Panel.DESK, main, "tbar", 0.5, 0.9);
+                check("T-bar: pushed part way mixes both cameras on air (tbar " + d.tbar + ")", d.tbar > 0 && d.tbar < 0.3F && d.tallyOf(7) == Tally.PGM && d.tallyOf(8) == Tally.PGM);
+                click(level, Panel.DESK, main, "tbar", 0.5, 0.0);
+                check("T-bar: pushed to the end swaps program and preview", d.pgm == 7 && d.pvw == 8 && d.tbar == 0);
+                expect(level, "after T-bar", 8, 7);
                 for (int i = 0; i < 4; i++) {
-                    click(level, "gfx.toggle." + i);
+                    desk(level, "gfx.toggle." + i);
                 }
-                click(level, "gfx.color.0");
+                desk(level, "gfx.color.0");
                 check("graphics: lower third, logo, title card and ticker cut on, colour changed", d.gfxOn[0] && d.gfxOn[1] && d.gfxOn[2] && d.gfxOn[3] && d.gfxColor[0] == 1);
-                click(level, "gfx.toggle.2");
+                desk(level, "gfx.toggle.2");
                 check("graphics: title card cut off again", !d.gfxOn[2]);
                 d.setText(0, "Alex Chen");
-                click(level, "pgm.7");
-                click(level, "pvw.6");
+                desk(level, "pgm.7");
+                desk(level, "pvw.6");
                 expect(level, "PGM 8 and PVW 7 for the pictures", 6, 7);
-            });
-            case 200 -> {
-                server.execute(() -> look(level, 0.5, y + 1.7, -3.0, 0.0, y + 1.3, -6.0));
+                look(level, 0.5, y + 1.7, -3.0, 0.0, y + 1.3, -6.0);
                 new Thread(() -> {
-                    fetch("program", "/program.jpg");
-                    fetch("camera7", "/camera/7.jpg");
-                    httpResult = "done";
+                    fetch("/program.jpg");
+                    fetch("/camera/15.jpg");
                 }).start();
-            }
+            });
             case 230 -> shot(mc, "1-tally");
-            case 235 -> server.execute(() -> look(level, 0.5, y + 2.4, -2.6, 0.5, y + 2.0, -9.0));
-            case 262 -> shot(mc, "2-audience-screen");
-            case 265 -> server.execute(() -> look(level, 0.5, y + 2.6, 3.4, 0.5, y + 1.0, 0.6));
+            case 235 -> server.execute(() -> look(level, 0.5, y + 2.2, -1.5, 0.5, y + 1.8, -10.0));
+            case 262 -> shot(mc, "2-screens");
+            case 265 -> server.execute(() -> look(level, 0.5, y + 3.2, 4.8, 0.5, y + 0.9, 1.2));
             case 292 -> shot(mc, "3-desk");
-            case 295 -> server.execute(() -> {
+            case 295 -> server.execute(() -> look(level, -9.5, y + 2.4, 3.2, -9.5, y + 0.9, 0.7));
+            case 322 -> shot(mc, "4-control-unit");
+            case 325 -> server.execute(() -> look(level, 3.0, y + 2.4, -3.0, 3.0, y + 1.4, -8.0));
+            case 352 -> shot(mc, "5-rigs");
+            case 355 -> server.execute(() -> {
                 level.setBlockAndUpdate(cams[6], Blocks.AIR.defaultBlockState());
                 var d = desk(level);
                 check("camera removed: input 7 released, preview cleared", d.pvw == -1 && d.status[6] == DeskBlockEntity.NONE);
@@ -253,13 +289,21 @@ final class SelfTest {
                 check("tally rule (no signal is dark)", Tally.of(false, 0, 0, 1, false) == Tally.OFF && Tally.of(true, 0, 0, 1, false) == Tally.PGM
                         && Tally.of(true, 1, 0, 1, false) == Tally.PVW && Tally.of(true, 2, 0, 1, false) == Tally.OFF);
             });
-            case 330 -> {
+            case 385 -> {
                 log("RESULT " + (failures.get() == 0 ? "PASS" : "FAIL") + ": " + (checks.get() - failures.get()) + "/" + checks.get() + " checks");
                 mc.stop();
             }
             default -> { }
         }
-        Feeds.skip = tick + 1 == 230 || tick + 1 == 262 || tick + 1 == 292;
+        int next = tick + 1;
+        Feeds.skip = false;
+        for (int s : SHOTS) {
+            Feeds.skip |= next == s;
+        }
+    }
+
+    private static void place(ServerLevel level, Block block, BlockPos pos, Direction f) {
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(ConsoleBlock.FACING, f));
     }
 
     private static void build(ServerLevel level) {
@@ -275,20 +319,28 @@ final class SelfTest {
             }
         }
         main = new BlockPos(0, y, 0);
-        var state = DirectorSystem.DESK.defaultBlockState().setValue(DeskBlock.FACING, Direction.SOUTH);
+        var state = DirectorSystem.DESK.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH);
         level.setBlockAndUpdate(main, state);
-        ((DeskBlock) DirectorSystem.DESK).setPlacedBy(level, main, state, null, ItemStack.EMPTY);
+        ((ConsoleBlock) DirectorSystem.DESK).setPlacedBy(level, main, state, null, ItemStack.EMPTY);
+        ccuMain = new BlockPos(-9, y, 0);
+        var cs = DirectorSystem.CCU.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH);
+        level.setBlockAndUpdate(ccuMain, cs);
+        ((ConsoleBlock) DirectorSystem.CCU).setPlacedBy(level, ccuMain, cs, null, ItemStack.EMPTY);
+        ccu(level).link(main);
         var d = desk(level);
         for (int i = 0; i < 16; i++) {
-            cams[i] = new BlockPos(-15 + 2 * i, y, -6);
-            level.setBlockAndUpdate(cams[i], DirectorSystem.CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+            Block b = i == 14 ? DirectorSystem.SLIDER_CAMERA : i == 15 ? DirectorSystem.JIB_CAMERA : DirectorSystem.CAMERA;
+            cams[i] = i == 14 ? new BlockPos(0, y, -8) : i == 15 ? new BlockPos(8, y, -8) : new BlockPos(-15 + 2 * i, y, -6);
+            level.setBlockAndUpdate(cams[i], b.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
             d.togglePair(cams[i]);
         }
         for (int x = -1; x <= 1; x++) {
             for (int h = 1; h <= 2; h++) {
-                BlockPos p = new BlockPos(x, y + h, -10);
-                level.setBlockAndUpdate(p, DirectorSystem.SCREEN.defaultBlockState().setValue(ScreenBlock.FACING, Direction.SOUTH));
-                ((ScreenBlockEntity) level.getBlockEntity(p)).link(main);
+                for (int side : new int[] {-5, 5}) {
+                    BlockPos p = new BlockPos(x + side, y + h, -10);
+                    level.setBlockAndUpdate(p, (side < 0 ? DirectorSystem.SCREEN : DirectorSystem.MULTIVIEW).defaultBlockState().setValue(ScreenBlock.FACING, Direction.SOUTH));
+                    ((ScreenBlockEntity) level.getBlockEntity(p)).link(main);
+                }
             }
         }
         look(level, 0.5, y + 3.2, 6.0, 0.5, y + 0.8, -4.0);

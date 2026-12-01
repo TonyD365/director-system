@@ -18,6 +18,14 @@ public class RemoteItem extends Item {
         super(properties);
     }
 
+    private static BlockPos mainOf(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof ConsolePartBlock pb ? pb.mainPos(pos, state) : pos;
+    }
+
+    private static boolean isDesk(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof ConsoleBlock cb && cb.panel == Panel.DESK || state.getBlock() instanceof ConsolePartBlock pb && pb.panel() == Panel.DESK;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         Level level = ctx.getLevel();
@@ -28,10 +36,22 @@ public class RemoteItem extends Item {
         if (player == null) {
             return InteractionResult.PASS;
         }
-        if (state.getBlock() instanceof DeskBlock || state.getBlock() instanceof DeskPartBlock) {
+        if (isDesk(level, pos, state)) {
             if (!level.isClientSide) {
-                stack.getOrCreateTag().putLong("desk", (state.getBlock() instanceof DeskPartBlock ? DeskPartBlock.mainPos(pos, state) : pos).asLong());
+                stack.getOrCreateTag().putLong("desk", mainOf(pos, state).asLong());
                 player.displayClientMessage(Component.translatable("message.directorsystem.remote.tuned"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (state.getBlock() instanceof ConsoleBlock cb && cb.panel == Panel.CCU || state.getBlock() instanceof ConsolePartBlock pb && pb.panel() == Panel.CCU) {
+            if (!level.isClientSide) {
+                var tag = stack.getTag();
+                if (tag == null || !tag.contains("desk")) {
+                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.nodesk"), true);
+                } else if (level.getBlockEntity(mainOf(pos, state)) instanceof CcuBlockEntity ccu) {
+                    ccu.link(BlockPos.of(tag.getLong("desk")));
+                    player.displayClientMessage(Component.translatable("message.directorsystem.remote.ccu"), true);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

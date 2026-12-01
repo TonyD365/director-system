@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "directorsystem:block/console_cabinet",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "directorsystem:block/console_cabinet",
+   "y": 270
+  },
+  "facing=south": {
+   "model": "directorsystem:block/console_cabinet",
+   "y": 0
+  },
+  "facing=west": {
+   "model": "directorsystem:block/console_cabinet",
+   "y": 90
+  }
+ }
+}

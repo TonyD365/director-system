@@ -6,40 +6,86 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Arrays;
+
 /**
- * The switcher's state: which camera sits on each of the sixteen inputs, the program (PGM) and preview (PVW) bus, and
- * a running mix. It sets every paired camera's tally light, so the lights always show what the desk is doing.
+ * The state of a director desk: which camera sits on each of the sixteen inputs, the program (PGM) and preview (PVW)
+ * bus, a running mix and the T-bar, the on-air graphics, and the pan / tilt / zoom / track of every camera with its
+ * presets (the desk stores them; a camera control unit steers them). It sets every paired camera's tally light.
  */
-public class DeskBlockEntity extends BlockEntity {
-    public static final int SLOTS = 16;
+public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
+    public static final int SLOTS = 16, PRESETS = 8;
     /** How far (in blocks) a transmitter reaches the desk. */
     public static final int RANGE = 64;
-    /** Length of an AUTO mix in ticks. */
-    public static final int MIX_TICKS = 20;
+    public static final int[] MIX_LENGTHS = {10, 20, 40, 60};
     public static final byte NONE = 0, OK = 1, LOST = 2;
+    /** Preset move speed per tick: degrees for pan and tilt, fraction for zoom and track; slow, medium, fast. */
+    private static final float[] DEG = {0.4F, 1.2F, 3F}, FRAC = {0.004F, 0.012F, 0.03F};
 
     private final BlockPos[] cams = new BlockPos[SLOTS];
     /** Per input: NONE (nothing paired), OK, or LOST (paired but out of range or unloaded). */
     public final byte[] status = new byte[SLOTS];
-    /** The slot on program and on preview, or -1 for black / nothing. */
     public int pgm = -1, pvw = -1;
-    public int mix;
+    public int mix, mixLen = 20;
     /** T-bar position 0..1 (a manual mix); at 1 the pictures trade places. */
     public float tbar;
-    /** Camera control: the camera being steered and, per camera, pan and tilt in degrees from where it faces, and zoom 0..1. */
-    public int ctrlSel;
-    public final float[] pan = new float[SLOTS], tilt = new float[SLOTS], zoom = new float[SLOTS];
-    /** On-air graphics: on/off, colour (index into Gfx.PALETTE) and the texts. */
     public final boolean[] gfxOn = new boolean[4];
     public final int[] gfxColor = {0, 1, 2, 3};
     public final String[] text = {"Alex Chen", "Reporter, Stage 1", "LIVE", "Tonight on the Minecraft stage", "Welcome to the show  ***  Live from the theatre  ***  Stay tuned"};
+    /** What the audience screens show: 0 program, 1 preview camera, 2 all cameras. */
+    public int screenSrc;
+    // camera rigs: pan and tilt in degrees from where the camera faces, zoom and track 0..1, and where they are heading
+    public final float[] pan = new float[SLOTS], tilt = new float[SLOTS], zoom = new float[SLOTS], track = new float[SLOTS];
+    public final float[] tPan = new float[SLOTS], tTilt = new float[SLOTS], tZoom = new float[SLOTS], tTrack = new float[SLOTS];
+    public final float[][][] presets = new float[SLOTS][PRESETS][4];
+    public final boolean[][] hasPreset = new boolean[SLOTS][PRESETS];
+    public int ctrlSel, speed = 1;
+    public boolean storeArmed;
     private int age;
 
     public DeskBlockEntity(BlockPos pos, BlockState state) {
         super(DirectorSystem.DESK_BE, pos, state);
+        Arrays.fill(track, 0.5F);
+        Arrays.fill(tTrack, 0.5F);
+    }
+
+    @Override
+    public Panel panel() {
+        return Panel.DESK;
+    }
+
+    @Override
+    public void press(Panel.Control c, Panel.Pt p) {
+        DeskControls.press(this, c, p);
+    }
+
+    @Override
+    public void hold(Panel.Control c, Panel.Pt p) {
+        DeskControls.hold(this, c, p);
+    }
+
+    @Override
+    public boolean scroll(Panel.Control c, int dir) {
+        return DeskControls.scroll(this, c, dir);
+    }
+
+    @Override
+    public boolean holdable(Panel.Control c) {
+        return c.id().equals("tbar");
+    }
+
+    @Override
+    public boolean scrollable(Panel.Control c) {
+        return c.id().equals("tbar");
+    }
+
+    @Override
+    public String readout(Panel.Control c) {
+        return DeskControls.readout(this, c);
     }
 
     public Tally tallyOf(int slot) {
@@ -48,8 +94,14 @@ public class DeskBlockEntity extends BlockEntity {
 
     /** How far the preview picture is mixed onto program (0 none, 1 all). */
     public float blend() {
-        return mix > 0 ? 1F - (float) mix / MIX_TICKS : tbar;
+        return mix > 0 ? 1F - (float) mix / mixLen : tbar;
     }
+
+    public BlockPos camPos(int slot) {
+        return slot >= 0 && slot < SLOTS ? cams[slot] : null;
+    }
+
+    // ---- switcher operations (server side) ----
 
     public void setTbar(float v) {
         mix = 0;
@@ -64,36 +116,57 @@ public class DeskBlockEntity extends BlockEntity {
         changed();
     }
 
-    public void selectCamera(int step) {
-        ctrlSel = Math.floorMod(ctrlSel + step, SLOTS);
+    public void setPgm(int slot) {
+        if (slot < -1 || slot >= SLOTS || (slot >= 0 && status[slot] != OK)) {
+            return;
+        }
+        mix = 0;
+        tbar = 0;
+        pgm = slot;
         changed();
     }
 
-    public void ptz(float panDelta, float tiltDelta, float zoomTo) {
-        pan[ctrlSel] = Math.max(-90, Math.min(90, pan[ctrlSel] + panDelta));
-        tilt[ctrlSel] = Math.max(-45, Math.min(45, tilt[ctrlSel] + tiltDelta));
-        zoom[ctrlSel] = zoomTo;
+    public void setPvw(int slot) {
+        if (slot < -1 || slot >= SLOTS || (slot >= 0 && status[slot] != OK)) {
+            return;
+        }
+        pvw = slot;
         changed();
     }
 
-    public void ptzNudge(float panDelta, float tiltDelta) {
-        ptz(panDelta, tiltDelta, zoom[ctrlSel]);
-    }
-
-    public void ptzZoomBy(float delta) {
-        ptz(0, 0, Math.max(0, Math.min(1, zoom[ctrlSel] + delta)));
-    }
-
-    public void ptzHome() {
-        pan[ctrlSel] = tilt[ctrlSel] = zoom[ctrlSel] = 0;
+    public void cut() {
+        mix = 0;
+        tbar = 0;
+        int p = pgm;
+        pgm = pvw;
+        pvw = p;
         changed();
     }
 
-    public BlockPos camPos(int slot) {
-        return slot >= 0 && slot < SLOTS ? cams[slot] : null;
+    public void auto() {
+        if (pvw >= 0 && mix == 0) {
+            tbar = 0;
+            mix = mixLen;
+            changed();
+        }
     }
 
-    // ---- operations (server side) ----
+    public void fadeToBlack() {
+        mix = 0;
+        tbar = 0;
+        pgm = -1;
+        changed();
+    }
+
+    public void setMixLength(int index) {
+        mixLen = MIX_LENGTHS[Math.floorMod(index, MIX_LENGTHS.length)];
+        changed();
+    }
+
+    public void setScreenSource(int src) {
+        screenSrc = src;
+        changed();
+    }
 
     public void toggleGfx(int id) {
         if (id >= 0 && id < 4) {
@@ -116,50 +189,71 @@ public class DeskBlockEntity extends BlockEntity {
         }
     }
 
-    public void setPgm(int slot) {
-        if (slot < -1 || slot >= SLOTS || (slot >= 0 && status[slot] != OK)) {
+    // ---- camera rigs (steered by a camera control unit) ----
+
+    /** Sets a camera's rig at once (and where it is heading). NaN leaves a value as it is. */
+    public void rig(int slot, float p, float t, float z, float tr) {
+        if (slot < 0 || slot >= SLOTS) {
             return;
         }
-        mix = 0;
-        tbar = 0;
-        pgm = slot;
-        changed();
-    }
-
-    public void setPvw(int slot) {
-        if (slot < -1 || slot >= SLOTS || (slot >= 0 && status[slot] != OK)) {
-            return;
+        if (!Float.isNaN(p)) {
+            pan[slot] = tPan[slot] = Math.max(-90, Math.min(90, p));
         }
-        pvw = slot;
+        if (!Float.isNaN(t)) {
+            tilt[slot] = tTilt[slot] = Math.max(-45, Math.min(45, t));
+        }
+        if (!Float.isNaN(z)) {
+            zoom[slot] = tZoom[slot] = Math.max(0, Math.min(1, z));
+        }
+        if (!Float.isNaN(tr)) {
+            track[slot] = tTrack[slot] = Math.max(0, Math.min(1, tr));
+        }
         changed();
     }
 
-    /** CUT: preview and program trade places at once. */
-    public void cut() {
-        mix = 0;
-        tbar = 0;
-        int p = pgm;
-        pgm = pvw;
-        pvw = p;
-        changed();
-    }
-
-    /** AUTO: the preview picture is mixed onto program over one second, then they trade places. */
-    public void auto() {
-        if (pvw >= 0 && mix == 0) {
-            tbar = 0;
-            mix = MIX_TICKS;
+    public void recall(int slot, int preset) {
+        if (hasPreset[slot][preset]) {
+            float[] v = presets[slot][preset];
+            tPan[slot] = v[0];
+            tTilt[slot] = v[1];
+            tZoom[slot] = v[2];
+            tTrack[slot] = v[3];
             changed();
         }
     }
 
-    /** FTB: fade to black; nothing is on program. */
-    public void fadeToBlack() {
-        mix = 0;
-        tbar = 0;
-        pgm = -1;
+    public void storePreset(int slot, int preset) {
+        presets[slot][preset] = new float[] {pan[slot], tilt[slot], zoom[slot], track[slot]};
+        hasPreset[slot][preset] = true;
+        storeArmed = false;
         changed();
     }
+
+    public void home(int slot) {
+        tPan[slot] = tTilt[slot] = tZoom[slot] = 0;
+        tTrack[slot] = 0.5F;
+        changed();
+    }
+
+    private static float approach(float cur, float target, float step) {
+        return Math.abs(target - cur) <= step ? target : cur + Math.signum(target - cur) * step;
+    }
+
+    private boolean moveRigs() {
+        boolean moved = false;
+        for (int i = 0; i < SLOTS; i++) {
+            if (pan[i] != tPan[i] || tilt[i] != tTilt[i] || zoom[i] != tZoom[i] || track[i] != tTrack[i]) {
+                pan[i] = approach(pan[i], tPan[i], DEG[speed]);
+                tilt[i] = approach(tilt[i], tTilt[i], DEG[speed]);
+                zoom[i] = approach(zoom[i], tZoom[i], FRAC[speed]);
+                track[i] = approach(track[i], tTrack[i], FRAC[speed]);
+                moved = true;
+            }
+        }
+        return moved;
+    }
+
+    // ---- pairing ----
 
     /** Pairs the camera at this position with the next free input, or releases it if it is already paired. Returns the slot, -1 released, -2 full. */
     public int togglePair(BlockPos camPos) {
@@ -177,7 +271,7 @@ public class DeskBlockEntity extends BlockEntity {
                     }
                     cam.desk = worldPosition;
                     cam.slot = i;
-                    cam.setChanged();
+                    cam.sync();
                 }
                 cams[i] = camPos.immutable();
                 changed();
@@ -200,7 +294,7 @@ public class DeskBlockEntity extends BlockEntity {
                 setTally(camPos, Tally.OFF);
                 if (level.getBlockEntity(camPos) instanceof CameraBlockEntity cam) {
                     cam.desk = null;
-                    cam.setChanged();
+                    cam.sync();
                 }
             }
         }
@@ -221,10 +315,9 @@ public class DeskBlockEntity extends BlockEntity {
         refreshStatus();
         applyTally();
         setChanged();
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    /** Works out which paired cameras can reach the desk. */
     private void refreshStatus() {
         for (int i = 0; i < SLOTS; i++) {
             BlockPos p = cams[i];
@@ -257,22 +350,43 @@ public class DeskBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DeskBlockEntity be) {
+        boolean moved = be.moveRigs();
         if (be.mix > 0 && --be.mix == 0) {
             int p = be.pgm;
             be.pgm = be.pvw;
             be.pvw = p;
             be.changed();
+        } else if (moved) {
+            be.setChanged();
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         } else if (++be.age % 20 == 0) {
             byte[] before = be.status.clone();
             be.refreshStatus();
             be.applyTally();
-            if (!java.util.Arrays.equals(before, be.status)) {
+            if (!Arrays.equals(before, be.status)) {
                 be.changed();
             }
         }
     }
 
     // ---- saving and syncing ----
+
+    private static void putFloats(CompoundTag tag, String key, float[] a) {
+        CompoundTag t = new CompoundTag();
+        for (int i = 0; i < a.length; i++) {
+            t.putFloat(Integer.toString(i), a[i]);
+        }
+        tag.put(key, t);
+    }
+
+    private static void getFloats(CompoundTag tag, String key, float[] a) {
+        CompoundTag t = tag.getCompound(key);
+        for (int i = 0; i < a.length; i++) {
+            if (t.contains(Integer.toString(i))) {
+                a[i] = t.getFloat(Integer.toString(i));
+            }
+        }
+    }
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
@@ -284,14 +398,28 @@ public class DeskBlockEntity extends BlockEntity {
         tag.putInt("pgm", pgm);
         tag.putInt("pvw", pvw);
         tag.putInt("mix", mix);
+        tag.putInt("mixLen", mixLen);
         tag.putFloat("tbar", tbar);
         tag.putInt("ctrlSel", ctrlSel);
-        for (int i = 0; i < SLOTS; i++) {
-            tag.putFloat("pan" + i, pan[i]);
-            tag.putFloat("tilt" + i, tilt[i]);
-            tag.putFloat("zoom" + i, zoom[i]);
-        }
+        tag.putInt("speed", speed);
+        tag.putBoolean("storeArmed", storeArmed);
+        tag.putInt("screenSrc", screenSrc);
         tag.putByteArray("status", status);
+        putFloats(tag, "pan", pan);
+        putFloats(tag, "tilt", tilt);
+        putFloats(tag, "zoom", zoom);
+        putFloats(tag, "track", track);
+        putFloats(tag, "tPan", tPan);
+        putFloats(tag, "tTilt", tTilt);
+        putFloats(tag, "tZoom", tZoom);
+        putFloats(tag, "tTrack", tTrack);
+        for (int i = 0; i < SLOTS; i++) {
+            for (int k = 0; k < PRESETS; k++) {
+                if (hasPreset[i][k]) {
+                    putFloats(tag, "preset" + i + "_" + k, presets[i][k]);
+                }
+            }
+        }
         for (int i = 0; i < 4; i++) {
             tag.putBoolean("gfxOn" + i, gfxOn[i]);
             tag.putInt("gfxColor" + i, gfxColor[i]);
@@ -310,15 +438,31 @@ public class DeskBlockEntity extends BlockEntity {
         pgm = tag.getInt("pgm");
         pvw = tag.getInt("pvw");
         mix = tag.getInt("mix");
+        mixLen = tag.contains("mixLen") ? tag.getInt("mixLen") : 20;
         tbar = tag.getFloat("tbar");
         ctrlSel = Math.floorMod(tag.getInt("ctrlSel"), SLOTS);
-        for (int i = 0; i < SLOTS; i++) {
-            pan[i] = tag.getFloat("pan" + i);
-            tilt[i] = tag.getFloat("tilt" + i);
-            zoom[i] = tag.getFloat("zoom" + i);
-        }
+        speed = Math.max(0, Math.min(2, tag.contains("speed") ? tag.getInt("speed") : 1));
+        storeArmed = tag.getBoolean("storeArmed");
+        screenSrc = tag.getInt("screenSrc");
         byte[] s = tag.getByteArray("status");
         System.arraycopy(s, 0, status, 0, Math.min(s.length, SLOTS));
+        getFloats(tag, "pan", pan);
+        getFloats(tag, "tilt", tilt);
+        getFloats(tag, "zoom", zoom);
+        getFloats(tag, "track", track);
+        getFloats(tag, "tPan", tPan);
+        getFloats(tag, "tTilt", tTilt);
+        getFloats(tag, "tZoom", tZoom);
+        getFloats(tag, "tTrack", tTrack);
+        for (int i = 0; i < SLOTS; i++) {
+            for (int k = 0; k < PRESETS; k++) {
+                String key = "preset" + i + "_" + k;
+                hasPreset[i][k] = tag.contains(key);
+                if (hasPreset[i][k]) {
+                    getFloats(tag, key, presets[i][k]);
+                }
+            }
+        }
         for (int i = 0; i < 4; i++) {
             gfxOn[i] = tag.getBoolean("gfxOn" + i);
             if (tag.contains("gfxColor" + i)) {

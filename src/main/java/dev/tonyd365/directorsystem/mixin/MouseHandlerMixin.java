@@ -1,6 +1,5 @@
 package dev.tonyd365.directorsystem.mixin;
 
-import dev.tonyd365.directorsystem.DeskControls;
 import dev.tonyd365.directorsystem.DeskNet;
 import dev.tonyd365.directorsystem.client.DeskHud;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -19,7 +18,7 @@ public class MouseHandlerMixin {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void directorsystem$scroll(long window, double xOffset, double yOffset, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (window != mc.getWindow().getWindow() || mc.screen != null || yOffset == 0 || DeskHud.hover == null || !DeskControls.scrollable(DeskHud.hover)
+        if (window != mc.getWindow().getWindow() || mc.screen != null || yOffset == 0 || DeskHud.hover == null || DeskHud.hoverEntity == null || !DeskHud.hoverEntity.scrollable(DeskHud.hover)
                 || !(mc.hitResult instanceof BlockHitResult hit)) {
             return;
         }

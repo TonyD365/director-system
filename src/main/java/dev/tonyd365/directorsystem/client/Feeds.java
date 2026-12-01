@@ -118,6 +118,12 @@ public final class Feeds {
         return f;
     }
 
+    public static Feed multiview(BlockPos desk) {
+        Feed f = feed(desk, -2);
+        f.wanted = now;
+        return f;
+    }
+
     public static Feed program(BlockPos desk) {
         Feed f = feed(desk, -1);
         f.wanted = now;
@@ -161,6 +167,13 @@ public final class Feeds {
         // cameras first (a program needs the pictures it is made of)
         List<Feed> list = new ArrayList<>(feeds.values());
         for (Feed f : list) {
+            if (f.slot == -2 && now - f.wanted < KEEP_TICKS && mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d) {
+                for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                    if (d.status[i] == DeskBlockEntity.OK) {
+                        camera(f.desk, i);
+                    }
+                }
+            }
             if (f.slot == -1 && now - f.wanted < KEEP_TICKS && mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d) {
                 if (d.pgm >= 0) {
                     camera(f.desk, d.pgm);
@@ -175,6 +188,8 @@ public final class Feeds {
         for (Feed f : list) {
             if (f.slot == -1 && now - f.wanted < KEEP_TICKS) {
                 compose(mc, f);
+            } else if (f.slot == -2 && now - f.wanted < KEEP_TICKS) {
+                composeMultiview(mc, f);
             }
         }
         for (Req r : reqs.values()) {
@@ -201,12 +216,13 @@ public final class Feeds {
             f.valid = false;
             return;
         }
-        Direction dir = level.getBlockState(p).getValue(CameraBlock.FACING);
+        var cstate = level.getBlockState(p);
+        CameraRig rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
         if (marker == null || marker.level() != level) {
             marker = EntityType.MARKER.create(level);
         }
-        double x = p.getX() + 0.5 + dir.getStepX() * 0.95, y = p.getY() + 0.94, z = p.getZ() + 0.5 + dir.getStepZ() * 0.95;
-        float yaw = dir.toYRot() + d.pan[f.slot], pitch = -d.tilt[f.slot];
+        double x = rig.lens.x, y = rig.lens.y, z = rig.lens.z;
+        float yaw = rig.yaw, pitch = rig.pitch;
         marker.setPos(x, y, z);
         marker.xo = marker.xOld = x;
         marker.yo = marker.yOld = y;
@@ -277,6 +293,54 @@ public final class Feeds {
         }
         g.flush();
         drawGraphics(g, mc, d);
+        g.flush();
+        f.valid = true;
+        f.rendered = now;
+        mv.popPose();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(savedProj, savedSort);
+        RenderSystem.enableDepthTest();
+        mc.getMainRenderTarget().bindWrite(true);
+    }
+
+    /** All cameras at once, in a 4 x 4 grid with tally frames: for the multiview screen. */
+    private static void composeMultiview(Minecraft mc, Feed f) {
+        if (!(mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
+            return;
+        }
+        f.rt.bindWrite(true);
+        RenderSystem.clearColor(0.03F, 0.04F, 0.06F, 1);
+        RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        Matrix4f savedProj = RenderSystem.getProjectionMatrix();
+        var savedSort = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, W, H, 0, 1000, 21000), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
+        mv.translate(0, 0, -11000);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        int cw = W / 4, ch = H / 4;
+        for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+            int x = (i % 4) * cw, y = (i / 4) * ch;
+            Feed c = feeds.get(f.desk.asLong() + ":" + i);
+            g.fill(x, y, x + cw, y + ch, 0xFF0B0E18);
+            if (c != null && c.valid && d.status[i] == DeskBlockEntity.OK) {
+                g.blit(c.tex, x + 2, y + 2, cw - 4, ch - 4, 0, H, W, -H, W, H);
+            }
+            g.flush();
+            var t = d.tallyOf(i);
+            int col = t == dev.tonyd365.directorsystem.Tally.PGM ? 0xFFFF8A1F : t == dev.tonyd365.directorsystem.Tally.PVW ? 0xFF2EE86A : 0xFF30333B;
+            g.fill(x, y, x + cw, y + 2, col);
+            g.fill(x, y + ch - 2, x + cw, y + ch, col);
+            g.fill(x, y, x + 2, y + ch, col);
+            g.fill(x + cw - 2, y, x + cw, y + ch, col);
+            g.fill(x + 3, y + 3, x + 40, y + 15, 0xB0000000);
+            g.drawString(mc.font, "CAM " + (i + 1), x + 5, y + 5, d.status[i] == DeskBlockEntity.OK ? 0xFFFFFFFF : 0xFF777777, false);
+        }
         g.flush();
         f.valid = true;
         f.rendered = now;

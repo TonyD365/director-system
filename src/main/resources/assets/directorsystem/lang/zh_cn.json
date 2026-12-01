@@ -15,5 +15,11 @@
   "message.directorsystem.remote.full": "这台导播台的 8 路输入已满",
   "block.directorsystem.audience_screen": "观众屏幕",
   "block.directorsystem.director_desk_part": "导播台（部件）",
-  "message.directorsystem.remote.screen": "已把 %s 块屏幕连到导播台"
+  "message.directorsystem.remote.screen": "已把 %s 块屏幕连到导播台",
+  "block.directorsystem.slider_camera": "滑轨摄像机",
+  "block.directorsystem.jib_camera": "摇臂摄像机",
+  "block.directorsystem.camera_control_unit": "摄像机控制台",
+  "block.directorsystem.camera_control_unit_part": "摄像机控制台（部件）",
+  "block.directorsystem.multiview_screen": "多画面监视屏",
+  "message.directorsystem.remote.ccu": "摄像机控制台已连到导播台"
 }

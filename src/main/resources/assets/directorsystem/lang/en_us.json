@@ -15,5 +15,11 @@
   "message.directorsystem.remote.full": "This desk has all 8 inputs in use",
   "block.directorsystem.audience_screen": "Audience Screen",
   "block.directorsystem.director_desk_part": "Director Desk (part)",
-  "message.directorsystem.remote.screen": "%s screen(s) linked to the desk"
+  "message.directorsystem.remote.screen": "%s screen(s) linked to the desk",
+  "block.directorsystem.slider_camera": "Slider Camera",
+  "block.directorsystem.jib_camera": "Jib Camera",
+  "block.directorsystem.camera_control_unit": "Camera Control Unit",
+  "block.directorsystem.camera_control_unit_part": "Camera Control Unit (part)",
+  "block.directorsystem.multiview_screen": "Multiview Screen",
+  "message.directorsystem.remote.ccu": "Camera control unit linked to the desk"
 }

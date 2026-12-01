@@ -19,8 +19,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ScreenBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    public ScreenBlock(Properties properties) {
+    /** true: shows all cameras; false: shows what the desk sends to the audience screens. */
+    public final boolean multiview;
+
+    public ScreenBlock(Properties properties, boolean multiview) {
         super(properties);
+        this.multiview = multiview;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 

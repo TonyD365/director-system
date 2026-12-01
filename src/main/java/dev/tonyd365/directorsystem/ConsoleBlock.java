@@ -25,22 +25,24 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.function.BiFunction;
+
 /**
- * The director desk: a console 3 blocks wide and 2 deep. This is its main block (back row, middle) and holds the state;
- * the other five are {@link DeskPartBlock}s. The front faces the operator. Controls are right-clicked on the top.
+ * The main block of a multi-block console (the director desk, the camera control unit): back row, at column mainCol.
+ * It holds the state; the other blocks are {@link ConsolePartBlock}s. The front faces the operator.
  */
-public class DeskBlock extends BaseEntityBlock {
+public class ConsoleBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 10, 16), Block.box(0, 10, 1, 16, 30, 3));
+    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 30, 3));
 
-    public DeskBlock(Properties properties) {
+    public final Panel panel;
+    private final BiFunction<BlockPos, BlockState, BlockEntity> factory;
+
+    public ConsoleBlock(Properties properties, Panel panel, BiFunction<BlockPos, BlockState, BlockEntity> factory) {
         super(properties);
+        this.panel = panel;
+        this.factory = factory;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
-    }
-
-    /** Position of part 0..5 of a console with main block {@code main} (part 1 is the main block itself). */
-    public static BlockPos partPos(BlockPos main, Direction facing, int part) {
-        return main.relative(facing.getCounterClockWise(), part % 3 - 1).relative(facing, part / 3);
     }
 
     @Override
@@ -51,8 +53,8 @@ public class DeskBlock extends BaseEntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction f = ctx.getHorizontalDirection().getOpposite();
-        for (int part = 0; part < 6; part++) {
-            if (part != 1 && !ctx.getLevel().getBlockState(partPos(ctx.getClickedPos(), f, part)).canBeReplaced()) {
+        for (int part = 0; part < panel.parts(); part++) {
+            if (part != panel.mainCol && !ctx.getLevel().getBlockState(panel.partPos(ctx.getClickedPos(), f, part)).canBeReplaced()) {
                 return null;
             }
         }
@@ -62,16 +64,17 @@ public class DeskBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         Direction f = state.getValue(FACING);
-        for (int part = 0; part < 6; part++) {
-            if (part != 1) {
-                level.setBlock(partPos(pos, f, part), DirectorSystem.DESK_PART.defaultBlockState().setValue(DeskPartBlock.FACING, f).setValue(DeskPartBlock.PART, part), 3);
+        Block partBlock = panel == Panel.DESK ? DirectorSystem.DESK_PART : DirectorSystem.CCU_PART;
+        for (int part = 0; part < panel.parts(); part++) {
+            if (part != panel.mainCol) {
+                level.setBlock(panel.partPos(pos, f, part), partBlock.defaultBlockState().setValue(ConsolePartBlock.FACING, f).setValue(ConsolePartBlock.PART, part), 3);
             }
         }
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPE;
+        return panel.tall ? TALL : DECK;
     }
 
     @Override
@@ -81,26 +84,26 @@ public class DeskBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DeskBlockEntity(pos, state);
+        return factory.apply(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type, DirectorSystem.DESK_BE, DeskBlockEntity::serverTick);
+        return level.isClientSide || panel != Panel.DESK ? null : createTickerHelper(type, DirectorSystem.DESK_BE, DeskBlockEntity::serverTick);
     }
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return useDesk(level, pos, state, player, hand, hit);
+        return useConsole(level, pos, state, player, hand, hit);
     }
 
     /** A right-click anywhere on the console: finds the control under the crosshair on the panel and presses it. */
-    static InteractionResult useDesk(Level level, BlockPos main, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.getItemInHand(hand).getItem() instanceof RemoteItem || hit.getDirection() != Direction.UP) {
+    static InteractionResult useConsole(Level level, BlockPos main, BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).getItem() instanceof RemoteItem || hit.getDirection() != Direction.UP || !(state.getBlock() instanceof ConsoleBlock cb)) {
             return InteractionResult.PASS;
         }
-        Panel.Pt p = Panel.local(main, state.getValue(FACING), hit.getLocation());
-        Panel.Control c = Panel.at(p.u(), p.v());
+        Panel.Pt p = cb.panel.local(main, state.getValue(FACING), hit.getLocation());
+        Panel.Control c = cb.panel.at(p.u(), p.v());
         if (c == null) {
             return InteractionResult.PASS;
         }
@@ -108,8 +111,8 @@ public class DeskBlock extends BaseEntityBlock {
             if (c.kind().equals("text")) {
                 DirectorSystem.openText.accept(main, Integer.parseInt(c.id().substring(c.id().lastIndexOf('.') + 1)));
             }
-        } else if (level.getBlockEntity(main) instanceof DeskBlockEntity desk) {
-            DeskControls.press(desk, c, p);
+        } else if (level.getBlockEntity(main) instanceof ConsoleEntity ce) {
+            ce.press(c, p);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -118,9 +121,9 @@ public class DeskBlock extends BaseEntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             Direction f = state.getValue(FACING);
-            for (int part = 0; part < 6; part++) {
-                BlockPos p = partPos(pos, f, part);
-                if (part != 1 && level.getBlockState(p).getBlock() instanceof DeskPartBlock) {
+            for (int part = 0; part < panel.parts(); part++) {
+                BlockPos p = panel.partPos(pos, f, part);
+                if (part != panel.mainCol && level.getBlockState(p).getBlock() instanceof ConsolePartBlock) {
                     level.removeBlock(p, false);
                 }
             }

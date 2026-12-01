@@ -3,6 +3,7 @@ package dev.tonyd365.directorsystem.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.tonyd365.directorsystem.DeskBlockEntity;
 import dev.tonyd365.directorsystem.ScreenBlock;
 import dev.tonyd365.directorsystem.ScreenBlockEntity;
 import net.minecraft.client.Minecraft;
@@ -50,7 +51,16 @@ public class ScreenRenderer implements BlockEntityRenderer<ScreenBlockEntity> {
         int left = run(level, be.getBlockPos(), f, right.getOpposite()), rt = run(level, be.getBlockPos(), f, right);
         int up = run(level, be.getBlockPos(), f, Direction.UP), down = run(level, be.getBlockPos(), f, Direction.DOWN);
         int nx = left + rt + 1, ny = up + down + 1;
-        Feeds.Feed feed = Feeds.program(be.desk);
+        Feeds.Feed feed;
+        if (be.getBlockState().getBlock() instanceof ScreenBlock sb && sb.multiview) {
+            feed = Feeds.multiview(be.desk);
+        } else if (be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d && d.screenSrc == 1 && d.pvw >= 0) {
+            feed = Feeds.camera(be.desk, d.pvw);
+        } else if (be.getLevel().getBlockEntity(be.desk) instanceof DeskBlockEntity d2 && d2.screenSrc == 2) {
+            feed = Feeds.multiview(be.desk);
+        } else {
+            feed = Feeds.program(be.desk);
+        }
         if (!feed.valid) {
             return;
         }
