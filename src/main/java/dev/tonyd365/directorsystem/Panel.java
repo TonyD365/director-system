@@ -36,7 +36,7 @@ public final class Panel {
     }
 
     public static final int PX = 128;
-    public static final Panel DESK = new Panel("desk", 5, 3, 2, true);
+    public static final Panel DESK = new Panel("desk", 5, 2, 2, true);
     public static final Panel CCU = new Panel("ccu", 3, 2, 1, false);
 
     public final String name;

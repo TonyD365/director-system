@@ -79,39 +79,38 @@ class Layout:
         self.plates.append((x, y, w, h)); self.titles.append(title or "")
     def label(self, x, y, w, h, text, style="plate"): self.labels.append((x, y, w, h, text, style))
 
-desk = Layout("desk", 5, 3, 2)
+desk = Layout("desk", 5, 2, 2)   # 5 wide, 2 deep: about the size of StageDesk's desk
 desk.plate(8, 50, 624, 72, "SOURCE BUSES")
 desk.label(12, 62, 36, 18, "PGM"); desk.label(12, 92, 36, 18, "PVW")
 for i in range(17):
     x = 56 + 31 * i; t = str(i + 1) if i < 16 else "BLK"
     desk.ctl(f"pgm.{i}", "button", x, 62, 28, 22, "Program: " + ("black" if i == 16 else f"camera {i+1}"), t, "pgm")
     desk.ctl(f"pvw.{i}", "button", x, 92, 28, 22, "Preview: " + ("nothing" if i == 16 else f"camera {i+1}"), t, "pvw")
-desk.plate(8, 130, 188, 102, "TRANSITION")
+desk.plate(8, 128, 152, 122, "TRANSITION")
 for i, (id, t, st, hint) in enumerate((("cut", "CUT", "trans", "Cut: swap preview and program"), ("auto", "AUTO", "trans", "Auto: mix preview onto program"), ("ftb", "FTB", "ftb", "Fade to black"))):
-    desk.ctl(id, "button", 16 + 58 * i, 146, 52, 46, hint, t, st)
-for i, (s, t) in enumerate((("0.5", "0.5s"), ("1", "1s"), ("2", "2s"), ("3", "3s"))):
-    desk.ctl(f"rate.{i}", "button", 16 + 44 * i, 200, 40, 24, f"Auto mix length {t}", t, "trans")
-desk.plate(8, 240, 340, 138, "ON-AIR GRAPHICS")
+    desk.ctl(id, "button", 14 + 48 * i, 144, 44, 42, hint, t, st)
+for i, (s_, t) in enumerate((("0.5", "0.5s"), ("1", "1s"), ("2", "2s"), ("3", "3s"))):
+    desk.ctl(f"rate.{i}", "button", 14 + 36 * i, 196, 33, 24, f"Auto mix length {t}", t, "trans")
+desk.plate(166, 128, 236, 122, "ON-AIR GRAPHICS")
 for i, name in enumerate(("LOWER 3RD", "LOGO", "TITLE", "TICKER")):
-    y = 258 + 29 * i
-    desk.label(14, y + 3, 72, 20, name)
-    desk.ctl(f"gfx.toggle.{i}", "button", 90, y, 36, 26, name.title() + " on/off", "ON", "on")
-    desk.ctl(f"gfx.color.{i}", "button", 130, y, 24, 26, name.title() + " colour", "", "col")
+    y = 150 + 24 * i
+    desk.label(170, y + 1, 58, 20, name)
+    desk.ctl(f"gfx.toggle.{i}", "button", 230, y, 30, 21, name.title() + " on/off", "ON", "on")
+    desk.ctl(f"gfx.color.{i}", "button", 264, y, 20, 21, name.title() + " colour", "", "col")
     if i == 0:
-        desk.ctl("gfx.text.0", "text", 160, y, 86, 26, "Lower third: name (click to type)", "NAME", "text")
-        desk.ctl("gfx.text.1", "text", 250, y, 90, 26, "Lower third: second line (click to type)", "LINE 2", "text")
+        desk.ctl("gfx.text.0", "text", 288, y, 54, 21, "Lower third: name (click to type)", "NAME", "text")
+        desk.ctl("gfx.text.1", "text", 346, y, 52, 21, "Lower third: second line (click to type)", "LINE 2", "text")
     else:
-        desk.ctl(f"gfx.text.{i+1}", "text", 160, y, 180, 26, name.title() + " text (click to type)", "TEXT", "text")
-desk.plate(204, 130, 360, 102, "MONITORING")
-desk.extras.append(("onair", 216, 148, 336, 36))
-desk.extras.append(("lcd", 216, 190, 336, 34))
-desk.plate(356, 240, 208, 138, "AUDIENCE SCREENS")
-desk.label(366, 270, 190, 12, "SHOW ON THE SCREENS", "title")
-desk.ctl("screen.0", "button", 366, 290, 90, 34, "Audience screens show the program", "PGM", "pgm")
-desk.ctl("screen.1", "button", 462, 290, 90, 34, "Audience screens show the preview camera", "PVW", "pvw")
-desk.ctl("screen.2", "button", 366, 332, 186, 34, "Audience screens show all cameras", "ALL CAMERAS", "src")
-desk.plate(572, 130, 60, 248, "T-BAR")
-desk.ctl("tbar", "fader", 594, 156, 16, 206, "T-bar: mix preview onto program (top = done)")
+        desk.ctl(f"gfx.text.{i+1}", "text", 288, y, 110, 21, name.title() + " text (click to type)", "TEXT", "text")
+desk.plate(408, 128, 158, 122, "MONITORING")
+desk.extras.append(("onair", 414, 148, 146, 24))
+desk.extras.append(("lcd", 414, 176, 146, 30))
+desk.label(414, 210, 146, 10, "AUDIENCE SCREENS", "title")
+desk.ctl("screen.0", "button", 414, 222, 46, 24, "Audience screens show the program", "PGM", "pgm")
+desk.ctl("screen.1", "button", 464, 222, 46, 24, "Audience screens show the preview camera", "PVW", "pvw")
+desk.ctl("screen.2", "button", 514, 222, 46, 24, "Audience screens show all cameras", "ALL", "src")
+desk.plate(572, 128, 60, 122, "T-BAR")
+desk.ctl("tbar", "fader", 594, 146, 16, 98, "T-bar: mix preview onto program (top = done)")
 
 ccu = Layout("ccu", 3, 2, 1)
 ccu.plate(8, 30, 368, 52, "CAMERA CONTROL UNIT")

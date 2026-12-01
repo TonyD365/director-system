@@ -35,20 +35,23 @@ There is no cable between a camera and the desk: they are paired over the air wi
 
 ## Features
 
-- **Wireless Camera** (up to **16** per desk): a camera on a tripod with a transmitter. The tally light sits on top and on the back, where the operator sees it, and gives off a little light.
-- **Director Desk:** a big console, **3 blocks wide and 2 deep**, with a multiview monitor. You **right-click the controls on the block itself**, no screen needed: 16 camera buttons on the **PGM** and **PVW** rows (plus black), **CUT**, **AUTO** (one-second mix), **FTB** (fade to black), and a **T-bar** you move with the mouse wheel or a click. Point at a control to see what it is and its value; the pressed buttons light up on the panel. The console is 3D: raised key caps, a joystick with a moving shaft and knob, sliding fader knobs. The panel and keys are baked into the block models; only lit keys, fader knobs and the joystick are drawn live. Hold the right mouse button on the joystick to pan and tilt (it follows at once), or on a fader to drag it.
-- **Camera control** on the desk: pick a camera with `<` `>`, then click the **joystick** towards a side to pan and tilt, use the **zoom** fader (click or mouse wheel), **HOME** to reset. The pictures follow.
-- **On-air graphics**, cut on and off like sources: **lower third** (name and second line), **logo**, **title card** and a scrolling **ticker**. Each has an on/off button, a colour button and a text box (click the text field to type).
-- **Audience Screen:** shows the **program** picture in the world. Screens that touch and face the same way join into one big picture. Link them with the remote.
+- **Three kinds of wireless camera** (16 per desk), each with a tally lamp on top and on the back of the head (orange / green, the lens never changes colour): a **studio camera on a tripod**, a **slider camera** that rides on a rail, and a **jib camera** on a crane arm. The heads turn with pan and tilt.
+- **Director Desk**: a 5 x 2 block console with a big two-picture monitor (live preview and program) and a tally tile for every camera. You **right-click the controls on the block itself**: 16 camera keys on the **PGM** and **PVW** rows (plus black), **CUT**, **AUTO** (mix length 0.5, 1, 2 or 3 s), **FTB**, a **T-bar**, an **ON AIR** lamp and display, on-air graphics keys, and what the audience screens show. The desk does not steer cameras.
+- **Camera Control Unit**: a separate 3 x 2 console, linked to a desk, that steers the cameras: select one of 16, a **joystick** for pan and tilt (it springs back to the centre the moment you let go; no easing), **zoom** and **track / boom** faders, **8 presets** per camera with STORE, three preset speeds, HOME. Cameras move to a preset smoothly.
+- **On-air graphics**, cut on and off like sources: **lower third** (name and second line), **logo**, **title card** and a scrolling **ticker**. Each has an on/off key, a colour key and a text box (click the text field to type).
+- **Audience Screen** shows what the desk sends to the audience (program, the preview camera, or all cameras); screens that touch and face the same way join into one picture. **Multiview Screen** shows **all sixteen cameras live** in a grid with tally frames.
 - **OBS output over HTTP** (off by default): the program picture and every camera as a JPEG snapshot or an MJPEG stream.
-- **Pairing Remote:** tune it on the desk, then use it on cameras (adds the next free input; again to release) or on an Audience Screen (links the whole wall). A camera out of range (64 blocks) or in an unloaded chunk shows no signal and its tally is dark.
-- **Multiplayer:** the desk is controlled on the server, so every player sees the same tally lights.
+- **Pairing Remote**: tune it on the desk, then use it on cameras (adds the next free input; again to release), on an Audience or Multiview Screen (links the whole wall) or on a Camera Control Unit. A camera out of range (64 blocks) or in an unloaded chunk shows no signal and its tally is dark.
+- **Drawn like StageDesk**: no printed picture anywhere. Plates, key caps, letters, fader slots and the monitor are boxes and text, kept in video memory (`Baked`) and redrawn only when something changes. Point at a control to see its name and value; hold the right mouse button on the joystick or a fader to drag it; the wheel moves faders.
+- **Multiplayer:** the desk and the control unit are controlled on the server, so every player sees the same tally lights.
 
-![Studio cameras: tally lamps show preview (green) and program (orange), the lens stays dark](docs/images/tally.png)
-
-![The audience screen shows the program, with a lower third, logo and ticker](docs/images/audience-screen.png)
+![The tally lamps: green on preview, orange on program](docs/images/tally.png)
 
 ![The director desk](docs/images/desk.png)
+
+![The camera control unit](docs/images/control-unit.png)
+
+![Slider camera, jib camera, studio cameras, audience screen and multiview screen](docs/images/rigs.png)
 
 ## Install
 
@@ -57,9 +60,9 @@ There is no cable between a camera and the desk: they are paired over the air wi
 
 ## How to use it
 
-1. Take from the creative tab (*Minecraft Live Director System*) a **Director Desk**, **Wireless Cameras**, a **Pairing Remote** and **Audience Screens**.
-2. Place the desk (it needs a free 3 x 2 area). Right-click it with the remote ("Remote tuned"), then right-click each camera with the remote: they take inputs 1, 2, 3...
-3. Right-click a PVW button on the desk panel, then **CUT** or **AUTO** (or push the T-bar with the mouse wheel) and watch the cameras' lights change. Right-click a screen with the remote to show the program on it.
+1. Take from the creative tab (*Minecraft Live Director System*) a **Director Desk**, cameras, a **Camera Control Unit**, a **Pairing Remote** and screens.
+2. Place the desk (it needs a free 5 x 2 area; the control unit 3 x 2). Right-click it with the remote ("Remote tuned"), then right-click each camera with the remote: they take inputs 1, 2, 3...
+3. Tune the remote on the control unit too. Right-click a PVW key on the desk panel, then **CUT** or **AUTO** (or push the T-bar with the mouse wheel). Steer a camera on the control unit: pick it, then hold the right mouse button on the joystick and watch the cameras' lights change. Right-click a screen with the remote to show the program on it.
 
 ## Which side draws the pictures
 
@@ -87,12 +90,15 @@ The desk keeps the inputs, buses, the T-bar, the graphics and each camera's pan,
 
 ## Not yet
 
-- The thumbnails under the monitor are tally tiles, not live pictures (only preview and program are live).
+- The camera grid on the desk's own monitor shows tally tiles; the live grid is the Multiview Screen.
+- Camera control has no focus, iris or white balance.
 - Only Minecraft 1.20.1 for now; the build is set up for more versions with [Stonecutter](https://stonecutter.kikugie.dev/).
+
+The layouts follow real gear: a switcher with program and preview buses, a T-bar and on-air keys, and a PTZ controller with a joystick, zoom, camera select and preset memories ([Panasonic AW-RP150](https://na.panasonic.com/us/audio-video-solutions/broadcast-cinema-pro-video/camera-controllers/aw-rp150-touchscreen-remote)).
 
 ## Build
 
-`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, sixteen cameras and a screen wall, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, camera control and graphics, fetches pictures over HTTP, and takes screenshots (23 checks). `python3 scripts/gen_assets.py` redraws the textures and models.
+`./gradlew build` (JDK 25 for Gradle). `./gradlew :1.20.1:runClient -Pselftest=true` builds a desk, a control unit, sixteen cameras (tripods, a slider, a jib) and screens, right-clicks the panel controls by position, checks every tally colour (PGM orange, PVW green, off), the T-bar, the joystick (held, springing back), faders, presets and graphics, fetches pictures over HTTP, and takes screenshots (32 checks). `-Psodium=true` runs it with Sodium and Iris. `python3 scripts/gen_assets.py` redraws the textures and models.
 
 ## License
 

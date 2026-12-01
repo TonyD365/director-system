@@ -235,7 +235,10 @@ public final class Feeds {
         int fov = mc.options.fov().get();
         boolean hand = true;
         boolean hideGui = mc.options.hideGui;
+        // a camera always looks out of its own lens, whatever view the player has (third person would pull the picture back and show the player)
+        net.minecraft.client.CameraType view = mc.options.getCameraType();
         try {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             mc.setCameraEntity(marker);
             mc.gameRenderer.setRenderHand(false);
             mc.options.fov().set(Math.round(70F - 58F * d.zoom[f.slot]));
@@ -251,6 +254,7 @@ public final class Feeds {
             mc.options.fov().set(fov);
             mc.gameRenderer.setRenderHand(hand);
             mc.options.hideGui = hideGui;
+            mc.options.setCameraType(view);
             mc.setCameraEntity(prev);
             mc.getMainRenderTarget().bindWrite(true);
         }

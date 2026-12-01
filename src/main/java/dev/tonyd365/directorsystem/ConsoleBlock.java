@@ -33,7 +33,7 @@ import java.util.function.BiFunction;
  */
 public class ConsoleBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 30, 3));
+    private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 56, 3));
 
     public final Panel panel;
     private final BiFunction<BlockPos, BlockState, BlockEntity> factory;

@@ -26,9 +26,10 @@ import java.util.Arrays;
 public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
     private static final int NEAR = 40;
     /** The monitor's front plane (v, panel pixels) and where the top of its face is (block pixels). */
-    private static final double PLANE = 24.5, FACE_TOP = 29.5;
-    private static final double[] PVW = {24, 12, 208, 117}, PGM = {246, 12, 208, 117};
-    private static final double GX = 470, GY = 12, CW = 36, CH = 27, GAP = 3;
+    private static final double PLANE = 24.5, FACE_TOP = 54.5;
+    private static final double[] PVW = {16, 12, 296, 166}, PGM = {328, 12, 296, 166};
+    /** The camera grid under the two pictures: 8 columns, 2 rows. */
+    private static final double GX = 16, GY = 190, CW = 72, CH = 62, GAP = 4;
 
     public DeskRenderer(BlockEntityRendererProvider.Context ctx) {
     }
@@ -131,11 +132,11 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             if (e.kind().equals("onair")) {
                 boolean live = d.pgm >= 0 || mixing;
                 g.box(e.x(), e.y(), e.w(), e.h(), top, 0.5, live ? 0xC81E1E : 0x341010);
-                g.textCentered("ON AIR", e.x(), e.x() + e.w(), e.y() + 7, top + 0.5, 2.7, live ? 0xFFFFFFFF : 0xFF7A3A3A);
+                g.textCentered("ON AIR", e.x(), e.x() + e.w(), e.y() + 5, top + 0.5, 2.2, live ? 0xFFFFFFFF : 0xFF7A3A3A);
             } else {
-                g.text("PGM " + (d.pgm < 0 ? "BLACK" : "CAM " + (d.pgm + 1)) + "    PVW " + (d.pvw < 0 ? "-" : "CAM " + (d.pvw + 1)), e.x() + 8, e.y() + 5, top, 1.5, 0xFFFFC080);
-                g.text("MIX " + d.mixLen / 20F + "s   T-BAR " + Math.round(d.tbar * 100) + "%   SCREENS " + new String[] {"PGM", "PVW", "ALL"}[Math.max(0, Math.min(2, d.screenSrc))],
-                        e.x() + 8, e.y() + 19, top, 1.5, 0xFF9EE8B8);
+                g.text("PGM " + (d.pgm < 0 ? "BLK" : "CAM " + (d.pgm + 1)) + "  PVW " + (d.pvw < 0 ? "-" : "CAM " + (d.pvw + 1)), e.x() + 6, e.y() + 5, top, 1.0, 0xFFFFC080);
+                g.text("MIX " + d.mixLen / 20F + "s  TBAR " + Math.round(d.tbar * 100) + "%  SCR " + new String[] {"PGM", "PVW", "ALL"}[Math.max(0, Math.min(2, d.screenSrc))],
+                        e.x() + 6, e.y() + 17, top, 1.0, 0xFF9EE8B8);
             }
         }
         monitor(g, d, mixing);
@@ -144,25 +145,24 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
     /** The monitor: housing, glass, the panes for the two live pictures, and the tally tiles of the sixteen cameras. */
     private static void monitor(PanelDraw g, DeskBlockEntity d, boolean mixing) {
         g.box(0, 24, 640, 24, 10, 3, 0x1A1B20);
-        g.box(0, 4, 640, 20, 12, 18, 0x15161A);
-        g.box(280, 4, 80, 20, 30, 1.5, d.pgm >= 0 || mixing ? 0xC81E1E : 0x341010);
-        g.faceRect(8, 632, 13.0, 29.0, PLANE, 0x04060C);
+        g.box(0, 4, 640, 20, 12, 44, 0x15161A);
+        g.box(280, 4, 80, 20, 56, 1.5, d.pgm >= 0 || mixing ? 0xC81E1E : 0x341010);
+        g.faceRect(8, 632, 13.0, 55.0, PLANE, 0x04060C);
         g.faceRect(PVW[0], PVW[0] + PVW[2], fy(PVW[1] + PVW[3]), fy(PVW[1]), PLANE + 0.1, 0x0B0E18);
         g.faceRect(PGM[0], PGM[0] + PGM[2], fy(PGM[1] + PGM[3]), fy(PGM[1]), PLANE + 0.1, 0x0B0E18);
         frame(g, PVW, d.pvw >= 0 ? 0x2EE86A : 0x30333B);
         frame(g, PGM, d.pgm >= 0 || mixing ? 0xFF8A1F : 0x30333B);
-        g.faceText("PREVIEW", PVW[0], fy(PVW[1] + PVW[3] + 4), PLANE + 0.2, 0.95, 0xFF2EE86A);
-        g.faceText("PROGRAM", PGM[0], fy(PGM[1] + PGM[3] + 4), PLANE + 0.2, 0.95, 0xFFFF8A1F);
-        g.faceText("CAMERAS", GX, fy(GY + 4 * CH + 3 * GAP + 4), PLANE + 0.2, 0.95, 0xFF9AA0AE);
+        g.faceText("PREVIEW" + (d.pvw >= 0 ? "  CAM " + (d.pvw + 1) : ""), PVW[0] + 2, fy(PVW[1] + PVW[3] + 4), PLANE + 0.2, 1.3, 0xFF2EE86A);
+        g.faceText("PROGRAM" + (d.pgm >= 0 ? "  CAM " + (d.pgm + 1) : ""), PGM[0] + 2, fy(PGM[1] + PGM[3] + 4), PLANE + 0.2, 1.3, 0xFFFF8A1F);
         for (int i = 0; i < 16; i++) {
-            double x = GX + (i % 4) * (CW + GAP), y = GY + (i / 4) * (CH + GAP);
+            double x = GX + (i % 8) * (CW + GAP), y = GY + (i / 8) * (CH + GAP);
             boolean ok = d.status[i] == DeskBlockEntity.OK;
             Tally t = d.tallyOf(i);
             g.faceRect(x, x + CW, fy(y + CH), fy(y), PLANE + 0.1, ok ? 0x1A2A5E : 0x0B0E18);
             if (t != Tally.OFF) {
                 frame(g, new double[] {x, y, CW, CH}, t == Tally.PGM ? 0xFF8A1F : 0x2EE86A);
             }
-            g.faceText(String.valueOf(i + 1), x + 3, fy(y + 3), PLANE + 0.2, 0.8, ok ? 0xFFFFFFFF : 0xFF666A75);
+            g.faceText("CAM " + (i + 1), x + 4, fy(y + 4), PLANE + 0.2, 1.1, ok ? 0xFFFFFFFF : 0xFF666A75);
         }
     }
 

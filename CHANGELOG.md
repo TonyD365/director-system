@@ -4,9 +4,11 @@
 
 First version, for Minecraft 1.20.1 (Fabric, client and server).
 
-- Wireless Camera (16 per desk) with a tally light: orange on program, green on preview, off otherwise.
-- Director Desk: a 3 x 2 block console operated by right-clicking the controls on the block (mouse wheel on faders), with 16 inputs, PGM and PVW rows, CUT, AUTO, FTB, T-bar, camera control (pan, tilt, zoom) and on-air graphics (lower third, logo, title card, ticker). Live preview and program pictures on its monitor.
-- Audience Screen showing the program picture; touching screens join into one picture.
-- Pairing Remote for cameras and screens (range 64 blocks).
+- Wireless cameras (16 per desk): studio tripod, slider and jib, with tally lamps (orange on program, green on preview, off otherwise); the lens never changes colour.
+- Director Desk (5 x 2): program and preview buses, CUT, AUTO with a mix length, FTB, T-bar, ON AIR lamp, on-air graphics (lower third, logo, title card, ticker), audience screen routing, a monitor with live preview and program.
+- Camera Control Unit: joystick (springs back), zoom and track faders, 8 presets per camera, speeds, HOME.
+- Audience Screen and Multiview Screen (all cameras live); touching screens join into one picture.
+- Pairing Remote for cameras, screens and control units (range 64 blocks).
 - OBS output over HTTP (off by default, localhost only unless enabled): JPEG, MJPEG and HTML pages for the program and each camera. Pictures are drawn by the client.
-- Self-test (`-Pselftest=true`) with 23 checks, including tally colours and right-clicks on the panel.
+- Consoles are drawn in code and kept in video memory, like StageDesk.
+- Self-test (`-Pselftest=true`) with 32 checks, including tally colours and right-clicks on the panel.

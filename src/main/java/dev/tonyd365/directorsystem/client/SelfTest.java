@@ -271,6 +271,8 @@ final class SelfTest {
                     fetch("/camera/15.jpg");
                 }).start();
             });
+            case 196 -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            case 215 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             case 230 -> shot(mc, "1-tally");
             case 235 -> server.execute(() -> look(level, 0.5, y + 2.2, -1.5, 0.5, y + 1.8, -10.0));
             case 262 -> shot(mc, "2-screens");
