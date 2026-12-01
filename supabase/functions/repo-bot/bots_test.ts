@@ -52,7 +52,9 @@ Deno.test("file labels", () => {
     "documentation",
     "dependencies",
   ]);
-  eq(fileLabels(["src/main/resources/assets/minecraft_live_director_system/lang/en_us.json"]), ["assets"]);
+  eq(fileLabels(["src/main/resources/assets/minecraft_live_director_system/lang/en_us.json"]), [
+    "assets",
+  ]);
   eq(fileLabels(["src/main/java/Main.java", "src/README.md"]), []);
 });
 Deno.test("stale pull requests", () => {
