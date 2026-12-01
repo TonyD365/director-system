@@ -574,6 +574,7 @@ final class SelfTest {
     }
 
     private static void slotTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level) throws Exception {
+        DirectorConfig.get().remoteReleaseSeconds = 4;
         BlockPos dp = new BlockPos(-44, y, 66);
         var player = level.getServer().getPlayerList().getPlayers().get(0);
         var d = onServer(server, () -> {
@@ -782,8 +783,11 @@ final class SelfTest {
             return;
         }
         var cfg = DirectorConfig.get();
-        cfg.remoteReleaseSeconds = 4;
         BlockPos dp = new BlockPos(-44, y, 62), far = new BlockPos(396, y, 66);
+        // an area made by the checks before this one has to be gone first
+        for (int i = 0; i < 60 && farChunks(mc, far.getX() >> 4, far.getZ() >> 4, cfg.remoteRadius) > 0; i++) {
+            ticks(10);
+        }
         int cx = far.getX() >> 4, cz = far.getZ() >> 4, r = cfg.remoteRadius, want = (2 * r + 1) * (2 * r + 1);
         var player = level.getServer().getPlayerList().getPlayers().get(0);
         var d = onServer(server, () -> {
