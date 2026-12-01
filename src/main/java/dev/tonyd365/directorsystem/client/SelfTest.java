@@ -1166,6 +1166,16 @@ final class SelfTest {
             }
         }
         check("crane: an actor 20 blocks in front of the lens is in the picture too (" + farDiff + " pixels changed)", farDiff > 150 * fs * fs);
+        // the program has no black band along the horizon where the fog colour should be (it was 3676 near-black pixels at the right edge before)
+        var bandPic = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+        int black = 0;
+        for (int yy = 0; yy < bandPic.getHeight(); yy += 2) {
+            for (int xx = (int) (bandPic.getWidth() * 0.8); xx < bandPic.getWidth(); xx += 2) {
+                int a = bandPic.getRGB(xx, yy);
+                black += (a >> 16 & 255) < 12 && (a >> 8 & 255) < 12 && (a & 255) < 12 ? 1 : 0;
+            }
+        }
+        check("crane: no black band along the horizon in the program picture (" + black + " near-black pixels at its right edge, was 3676)", black < 700);
         var cliF = new java.util.concurrent.CompletableFuture<CameraBlockEntity>();
         mc.execute(() -> cliF.complete((CameraBlockEntity) mc.level.getBlockEntity(cp)));
         var cli = cliF.get(5, java.util.concurrent.TimeUnit.SECONDS);

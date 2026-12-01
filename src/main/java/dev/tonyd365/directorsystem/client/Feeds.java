@@ -344,7 +344,7 @@ public final class Feeds {
             if (f.slot < 0 || copied.contains(f) || ns - f.wantedNs > WANT_NS) {
                 continue;
             }
-            double due = (ns - f.renderedNs) / 1e9 * rate(level, f) * (f.tier == 1 ? 2 : 1);
+            double due = (ns - f.renderedNs) / 1e9 * rate(level, f) * (f.tier == 1 ? 1.4 : 1);   // the program first, but a single camera still gets about 10 a second when the game runs just above 60
             if (due >= most) {
                 most = due;
                 pick = f;
@@ -610,6 +610,12 @@ public final class Feeds {
             GL30.glBlitFramebuffer(sx, sy, sx + sw, sy + sh, 0, 0, f.w, f.h, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
             f.valid = true;
             f.seq++;
+            // The world's clear colour has alpha 0 (the fog colour), and what neither terrain nor sky covers keeps it: set to full alpha, or the picture is
+            // transparent there and the program (drawn over black) shows a black band along the horizon where the fog colour should be.
+            RenderSystem.colorMask(false, false, false, true);
+            RenderSystem.clearColor(0, 0, 0, 1);
+            RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+            RenderSystem.colorMask(true, true, true, true);
             if (BENCH) {
                 GL30.glFinish();
             }
