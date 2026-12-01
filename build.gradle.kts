@@ -90,6 +90,8 @@ loom {
             runDir = rootProject.file("run/$mc").relativeTo(projectDir).path
             vmArg("-Ddirectorsystem.selftest=" + (findProperty("selftest") ?: "false"))
             vmArg("-Ddirectorsystem.httpfps=" + (findProperty("httpfps") ?: "false"))
+            vmArg("-Ddirectorsystem.profile=" + (findProperty("profile") ?: "false"))
+            vmArg("-Ddirectorsystem.jpeg=" + (findProperty("jpeg") ?: "stb"))
             vmArg("-Ddirectorsystem.bench=" + (findProperty("bench") ?: "false"))
             vmArg("-Ddirectorsystem.httpPort=" + (findProperty("httpPort") ?: "8765"))
             vmArg("-Ddirectorsystem.http=" + (findProperty("selftest") ?: findProperty("httpfps") ?: "false"))
