@@ -39,7 +39,7 @@
 
 ## 怎么用
 
-可选（只装在客户端）：[Sodium](https://modrinth.com/mod/sodium)，已测试 0.5.13。
+可选（只装在客户端）：[Sodium](https://modrinth.com/mod/sodium)，已测试 0.5.13。用 Theatrical 的话，必须再装 [Theatrical Boost](https://github.com/TonyD365/theatrical-boost/releases)（1.20.1，只装在客户端），否则摄像机画面里没有光束。
 
 1. 创造模式标签页里拿导播台、无线摄像机、配对遥控器、观众屏幕。
 2. 放好导播台（需要 3×2 的空位），手持遥控器右键它，再依次右键每台摄像机。

@@ -35,6 +35,9 @@ public final class DirectorConfig {
     /** JPEG quality of the HTTP pictures, 1..100. */
     public int httpQuality = 80;
 
+    /** Tell a player who has Theatrical without Theatrical Boost that light beams will be missing from the pictures. */
+    public boolean boostNotice = true;
+
     public static final int[] HEIGHTS = {576, 720, 1024, 1080};
 
     /** 16:9, rounded down to an even number. */

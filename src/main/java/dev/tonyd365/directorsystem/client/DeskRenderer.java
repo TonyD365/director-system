@@ -186,6 +186,9 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         frame(g, PGM, d.pgm >= 0 || mixing ? 0xFF8A1F : 0x30333B);
         g.faceText("PREVIEW" + (d.pvw >= 0 ? "  CAM " + (d.pvw + 1) : ""), PVW[0] + 2, fy(PVW[1] + PVW[3] + 4), PLANE + 0.2, 1.3, 0xFF2EE86A);
         g.faceText("PROGRAM" + (d.pgm >= 0 ? "  CAM " + (d.pgm + 1) : ""), PGM[0] + 2, fy(PGM[1] + PGM[3] + 4), PLANE + 0.2, 1.3, 0xFFFF8A1F);
+        if (BoostNotice.shown()) {
+            g.faceText("BEAMS NEED THEATRICAL BOOST", PGM[0] + 130, fy(PGM[1] + PGM[3] + 4), PLANE + 0.2, 1.0, 0xFFFFC080);
+        }
         // the cue list on the right: what is on air, what is next, and each cue's name and line
         g.faceText("CUE LIST", 648, fy(12), PLANE + 0.2, 1.3, 0xFF9AA0AE);
         for (int i = 0; i < DeskBlockEntity.CUES; i++) {

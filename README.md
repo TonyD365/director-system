@@ -84,6 +84,7 @@ A long camera crane: a tall tripod on three castors, a truss arm about 6 blocks 
 
 1. Minecraft **1.20.1** with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
    Optional, on the client only: [Sodium](https://modrinth.com/mod/sodium) (tested with 0.5.13).
+   If you use Theatrical, also install [Theatrical Boost](https://github.com/TonyD365/theatrical-boost/releases) (1.20.1, client only): without it light beams are missing from camera pictures.
 2. Put `directorsystem-<version>+mc1.20.1.jar` from the [latest release](https://github.com/TonyD365/minecraft-live-director-system/releases/latest) into `mods`. On a server, put it on the server too (the pictures and the HTTP output are drawn by clients, see below).
 
 ## How to use it
