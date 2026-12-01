@@ -18,6 +18,10 @@ base {
 
 repositories {
     mavenCentral()
+    maven("https://api.modrinth.com/maven") {
+        name = "Modrinth"
+        content { includeGroup("maven.modrinth") }
+    }
 }
 
 dependencies {
@@ -27,6 +31,19 @@ dependencies {
     // loom-back-compat turns mod* into the plain configurations on 26.x
     modImplementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_version")}")
+    // -PvenueJar=<remapped venuesound jar>: run with VenueSound (and Simple Voice Chat), to check that speakers are heard
+    if (findProperty("venueJar") != null) {
+        modLocalRuntime(files(findProperty("venueJar")!!))
+        modLocalRuntime("maven.modrinth:simple-voice-chat:fabric-1.20.1-2.6.27")
+    }
+    // -Psodium=true: run the test client with Sodium and Iris, to check the pictures with them
+    if (findProperty("sodium") == "true") {
+        modLocalRuntime("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
+        modLocalRuntime("maven.modrinth:iris:1.7.6+1.20.1")
+        "localRuntime"("org.antlr:antlr4-runtime:4.13.1")
+        "localRuntime"("io.github.douira:glsl-transformer:2.0.1")
+        "localRuntime"("org.anarres:jcpp:1.4.14")
+    }
 
 }
 
@@ -72,6 +89,8 @@ loom {
             // run/<version>
             runDir = rootProject.file("run/$mc").relativeTo(projectDir).path
             vmArg("-Ddirectorsystem.selftest=" + (findProperty("selftest") ?: "false"))
+            vmArg("-Ddirectorsystem.bench=" + (findProperty("bench") ?: "false"))
+            vmArg("-Ddirectorsystem.httpPort=" + (findProperty("httpPort") ?: "8765"))
             vmArg("-Ddirectorsystem.http=" + (findProperty("selftest") ?: "false"))
             programArgs("--username", "SelfTest", "--width", "1280", "--height", "720")
         }
@@ -81,3 +100,9 @@ loom {
     }
 }
 
+// Sodium refuses the dev run's LWJGL snapshot; the Sodium test run uses the game's own 3.3.1
+if (findProperty("sodium") == "true") {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { if (requested.group == "org.lwjgl") useVersion("3.3.1") }
+    }
+}

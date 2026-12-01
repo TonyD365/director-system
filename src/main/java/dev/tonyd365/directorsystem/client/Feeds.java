@@ -1,59 +1,86 @@
 package dev.tonyd365.directorsystem.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.tonyd365.directorsystem.CameraBlock;
 import dev.tonyd365.directorsystem.DeskBlockEntity;
+import dev.tonyd365.directorsystem.DirectorConfig;
 import dev.tonyd365.directorsystem.DirectorSystem;
 import dev.tonyd365.directorsystem.Gfx;
+import dev.tonyd365.directorsystem.mixin.CameraAccessor;
+import dev.tonyd365.directorsystem.mixin.MinecraftAccessor;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.ByteArrayOutputStream;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The pictures. Everything here happens on the CLIENT, because only a client has a GPU and the world rendered:
  * a camera's picture is the world drawn from the camera's lens (position, pan, tilt, zoom) into a texture, and the
- * program picture is a camera picture (or a mix of two) with the on-air graphics drawn over it. A feed is only
- * drawn while something wants it: an audience screen or desk monitor in view, or an HTTP request for it.
+ * program picture is a camera picture (or a mix of two) with the on-air graphics drawn over it.
+ * <p>
+ * Pictures cost frame rate, so they are only drawn when somebody looks at them and no more often than they need:
+ * a screen or monitor counts only while it is in view, faces the player and is near; the program camera is drawn 15
+ * times a second, the preview camera 10, every other camera once; at most one world is drawn per frame; and when the game
+ * runs slower than the target frame rate all rates are lowered, and raised again when there is room. The world is drawn
+ * at the size of the picture, not the window. The HTTP output has its own, larger pictures.
  */
 public final class Feeds {
+    /** The size of the pictures on screens and monitors, and the coordinate system the graphics are laid out in. */
     public static final int W = 640, H = 360;
-    private static final int MAX_PER_TICK = 2, KEEP_TICKS = 10;
+    private static final long WANT_NS = 400_000_000L;
 
-    /** One picture: a camera (slot >= 0) or the program of a desk (slot == -1). */
+    /** One picture: a camera (slot >= 0), the program of a desk (-1) or its multiview (-2); at screen size or, for HTTP, larger. */
     public static final class Feed {
         final BlockPos desk;
         final int slot;
-        final TextureTarget rt = new TextureTarget(W, H, false, Minecraft.ON_OSX);
+        final boolean hq;
+        final int w, h;
+        final TextureTarget rt;
         public final ResourceLocation tex;
-        long wanted = -100, rendered;
-        boolean valid;
+        long wantedNs, renderedNs;
+        double apparent, apparentNow, reqRate;
+        public boolean valid;
+        int seq;
 
-        Feed(BlockPos desk, int slot, int n) {
+        Feed(BlockPos desk, int slot, boolean hq, int n) {
             this.desk = desk;
             this.slot = slot;
+            this.hq = hq;
+            this.w = hq ? httpW() : W;
+            this.h = hq ? httpW() * 9 / 16 : H;
+            rt = new TextureTarget(w, h, false, Minecraft.ON_OSX);
             tex = DirectorSystem.id("feed/" + n);
             Minecraft.getInstance().getTextureManager().register(tex, new RtTex(rt.getColorTextureId()));
         }
@@ -80,7 +107,8 @@ public final class Feeds {
         volatile long wantedAt;
         public volatile byte[] jpeg;
         public volatile int seq;
-        long encodedFrame = -1;
+        int encodedSeq = -1;
+        Readback readback;
 
         Req(boolean program, int slot) {
             this.program = program;
@@ -100,28 +128,84 @@ public final class Feeds {
     public static volatile BlockPos broadcastDesk;
     /** Self-test only: do not draw this tick, so the screen still holds the last real frame for a screenshot. */
     public static boolean skip;
+    /** The field of view (degrees) a camera picture is drawn with; 0 = not drawing one. */
+    public static volatile float fovOverride;
+    /** The aspect ratio of the picture being drawn when its render target is not the window; 0 = the window's. */
+    public static volatile float aspect;
+    /** True while a picture is drawn: screens seen inside a picture ask for nothing. */
+    public static boolean drawing;
+    /** Where the main camera was at the start of the last tick, i.e. after the last real frame (for the self-test). */
+    public static double frameCameraY;
     public static final List<DeskBlockEntity> desks = new ArrayList<>();
+    /** Measurement: real frames, world renders, the time they took (glFinish'ed when benchmarking). */
+    public static volatile long frames, worldRenders, worldNanos;
+    private static final boolean BENCH = Boolean.getBoolean("directorsystem.bench");
+    public static DirectorConfig config = new DirectorConfig();
+    /** 0..1: how much of the picture rates the game's frame rate allows now. */
+    public static double adapt = 1;
+    private static long lastFrameNs, windowStart;
+    private static int windowFrames;
+    private static final Map<Long, TextureTarget> targets = new HashMap<>();
 
     private Feeds() {
     }
 
-    // ---- asking for pictures ----
-
-    private static Feed feed(BlockPos desk, int slot) {
-        return feeds.computeIfAbsent(desk.asLong() + ":" + slot, k -> new Feed(desk, slot, feeds.size()));
+    /** For the benchmark: which pictures are wanted right now. */
+    public static String wantedNow() {
+        StringBuilder sb = new StringBuilder();
+        long ns = System.nanoTime();
+        feeds.forEach((k, f) -> {
+            if (ns - f.wantedNs < WANT_NS) {
+                sb.append(k.substring(k.indexOf(':') + 1)).append(' ');
+            }
+        });
+        return sb.toString();
     }
 
-    /** Asks for the camera picture; the texture is valid once drawn. */
-    public static Feed camera(BlockPos desk, int slot) {
-        Feed f = feed(desk, slot);
-        f.wanted = now;
+    private static int httpW() {
+        int w = config.httpWidth;
+        return w >= 1920 ? 1920 : w >= 1280 ? 1280 : 960;
+    }
+
+    private static String key(BlockPos desk, int slot, boolean hq) {
+        return desk.asLong() + ":" + slot + (hq ? ":h" : "");
+    }
+
+    private static double quality() {
+        return switch (config.feedQuality == null ? "medium" : config.feedQuality.toLowerCase()) {
+            case "off" -> 0;
+            case "low" -> 0.5;
+            case "high" -> 1.5;
+            default -> 1;
+        };
+    }
+
+    // ---- asking for pictures (by the screens and monitors that show them) ----
+
+    private static Feed feed(BlockPos desk, int slot, boolean hq) {
+        return feeds.computeIfAbsent(key(desk, slot, hq), k -> new Feed(desk, slot, hq, feeds.size()));
+    }
+
+    private static Feed want(Feed f, double apparent, double reqRate) {
+        if (f.hq || quality() > 0) {
+            f.wantedNs = System.nanoTime();
+            f.apparentNow = Math.max(f.apparentNow, apparent);
+            f.reqRate = Math.max(f.reqRate, reqRate);
+        }
         return f;
     }
 
-    public static Feed program(BlockPos desk) {
-        Feed f = feed(desk, -1);
-        f.wanted = now;
-        return f;
+    /** Asks for the camera picture; {@code apparent} is how much of the player's view height the screen takes (0..1). */
+    public static Feed camera(BlockPos desk, int slot, double apparent) {
+        return drawing ? feed(desk, slot, false) : want(feed(desk, slot, false), apparent, 0);
+    }
+
+    public static Feed multiview(BlockPos desk, double apparent) {
+        return drawing ? feed(desk, -2, false) : want(feed(desk, -2, false), apparent, 0);
+    }
+
+    public static Feed program(BlockPos desk, double apparent) {
+        return drawing ? feed(desk, -1, false) : want(feed(desk, -1, false), apparent, 0);
     }
 
     public static Req request(boolean program, int slot) {
@@ -130,11 +214,48 @@ public final class Feeds {
         return r;
     }
 
+    /**
+     * How much of the view height a thing of this size at this place takes (0..1), or -1 when it is not worth drawing
+     * a picture for: out of view, facing away ({@code normal} points out of the front), or too far away.
+     */
+    public static double seen(Vec3 center, double radius, Vec3 normal) {
+        var mc = Minecraft.getInstance();
+        if (drawing || mc.player == null) {
+            return -1;
+        }
+        var cam = mc.gameRenderer.getMainCamera();
+        Vec3 rel = center.subtract(cam.getPosition());
+        double dist = rel.length();
+        if (dist - radius > config.feedDistance) {
+            return -1;
+        }
+        if (normal != null && normal.dot(rel) > 0.3 * dist) {
+            return -1;
+        }
+        var look = cam.getLookVector();
+        var left = cam.getLeftVector();
+        var up = cam.getUpVector();
+        double z = rel.x * look.x() + rel.y * look.y() + rel.z * look.z();
+        double x = rel.x * left.x() + rel.y * left.y() + rel.z * left.z();
+        double y = rel.x * up.x() + rel.y * up.y() + rel.z * up.z();
+        double tanV = Math.tan(Math.toRadians(mc.options.fov().get()) / 2) * 1.15;
+        double aspect = (double) mc.getWindow().getWidth() / mc.getWindow().getHeight();
+        if (z < -radius || Math.abs(y) > Math.max(z, 0) * tanV + radius * 1.3 || Math.abs(x) > Math.max(z, 0) * tanV * aspect + radius * 1.3) {
+            return -1;
+        }
+        return Math.min(1, radius / Math.max(0.5, z * tanV));
+    }
+
     // ---- once per client tick ----
 
     public static void tick(Minecraft mc) {
         now++;
-        if (mc.level == null || mc.player == null || skip) {
+        frameCameraY = mc.gameRenderer.getMainCamera().getPosition().y;
+        // a camera must never stay the player's view
+        if (marker != null && mc.player != null && mc.getCameraEntity() == marker) {
+            mc.setCameraEntity(mc.player);
+        }
+        if (mc.level == null || mc.player == null) {
             return;
         }
         BlockPos best = null;
@@ -147,66 +268,201 @@ public final class Feeds {
             }
         }
         broadcastDesk = best;
-        if (best != null) {
+    }
+
+    // ---- once per frame: what is wanted, what is due, and the one world to draw ----
+
+    public static void frame(Minecraft mc) {
+        frames++;
+        long ns = System.nanoTime();
+        adapt(ns);
+        var level = mc.level;
+        if (drawing || level == null || mc.player == null || skip) {
+            return;
+        }
+        BlockPos desk = broadcastDesk;
+        if (desk != null) {
             for (Req r : reqs.values()) {
                 if (System.currentTimeMillis() - r.wantedAt < 3000) {
-                    if (r.program) {
-                        program(best);
-                    } else {
-                        camera(best, r.slot);
+                    want(feed(desk, r.program ? -1 : r.slot, true), 1, 15);
+                }
+            }
+        }
+        List<Feed> list = new ArrayList<>(feeds.values());
+        // what a wanted program or multiview is made of
+        for (Feed f : list) {
+            if (ns - f.wantedNs > WANT_NS || !(level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
+                continue;
+            }
+            if (f.slot == -2) {
+                for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                    if (d.status[i] == DeskBlockEntity.OK) {
+                        want(feed(f.desk, i, false), f.apparentNow * 0.25, 0);
                     }
                 }
-            }
-        }
-        // cameras first (a program needs the pictures it is made of)
-        List<Feed> list = new ArrayList<>(feeds.values());
-        for (Feed f : list) {
-            if (f.slot == -1 && now - f.wanted < KEEP_TICKS && mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d) {
+            } else if (f.slot == -1) {
                 if (d.pgm >= 0) {
-                    camera(f.desk, d.pgm);
+                    want(feed(f.desk, d.pgm, f.hq), f.apparentNow, 15);
                 }
                 if (d.pvw >= 0 && d.blend() > 0) {
-                    camera(f.desk, d.pvw);
+                    want(feed(f.desk, d.pvw, f.hq), f.apparentNow, 15);
                 }
             }
         }
-        list.stream().filter(f -> f.slot >= 0 && now - f.wanted < KEEP_TICKS).sorted((a, b) -> Long.compare(a.rendered, b.rendered)).limit(MAX_PER_TICK)
-                .forEach(f -> renderCamera(mc, f));
+        list = new ArrayList<>(feeds.values());
+        // the camera that is most overdue gets this frame's world
+        Feed pick = null;
+        double most = 1;
         for (Feed f : list) {
-            if (f.slot == -1 && now - f.wanted < KEEP_TICKS) {
-                compose(mc, f);
+            if (f.slot < 0 || ns - f.wantedNs > WANT_NS) {
+                continue;
+            }
+            double due = (ns - f.renderedNs) / 1e9 * rate(level, f);
+            if (due >= most) {
+                most = due;
+                pick = f;
+            }
+        }
+        if (pick != null) {
+            renderCamera(mc, pick);
+            pick.renderedNs = System.nanoTime();
+        }
+        for (Feed f : list) {
+            if (f.slot < 0 && ns - f.wantedNs <= WANT_NS && (ns - f.renderedNs) / 1e9 * rate(level, f) >= 1) {
+                if (f.slot == -1) {
+                    compose(mc, f);
+                } else {
+                    composeMultiview(mc, f);
+                }
+            }
+        }
+        for (Feed f : list) {
+            f.apparent = f.apparentNow;
+            f.apparentNow = 0;
+            if (ns - f.wantedNs > WANT_NS) {
+                f.reqRate = 0;
             }
         }
         for (Req r : reqs.values()) {
-            if (System.currentTimeMillis() - r.wantedAt < 3000 && best != null) {
-                Feed f = feeds.get(best.asLong() + ":" + (r.program ? -1 : r.slot));
-                if (f != null && f.valid && f.rendered != r.encodedFrame) {
-                    r.encodedFrame = f.rendered;
-                    r.jpeg = encode(f.rt);
-                    r.seq++;
+            if (desk != null && System.currentTimeMillis() - r.wantedAt < 3000) {
+                Feed f = feeds.get(key(desk, r.program ? -1 : r.slot, true));
+                if (f != null && f.valid) {
+                    encode(r, f);
                 }
             }
         }
     }
 
+    /** Pictures per second a feed is drawn at now. */
+    private static double rate(net.minecraft.world.level.Level level, Feed f) {
+        double role = 0;
+        if (f.slot >= 0 && !f.hq && level.getBlockEntity(f.desk) instanceof DeskBlockEntity d) {
+            role = f.slot == d.pgm ? 15 : f.slot == d.pvw ? 10 : 1;
+        } else if (f.slot == -1) {
+            role = 15;
+        } else if (f.slot == -2) {
+            role = 10;
+        }
+        double r = Math.max(role, f.reqRate);
+        if (f.hq) {
+            return r * Math.max(0.5, adapt);
+        }
+        double size = Math.min(1, Math.max(0.3, f.apparent * 4));
+        return r * quality() * adapt * size;
+    }
+
+    /** Lowers all rates when the frame rate is below the target, raises them again when there is room (with a gap between). */
+    private static void adapt(long ns) {
+        windowFrames++;
+        if (windowStart == 0) {
+            windowStart = ns;
+        }
+        if (ns - windowStart > 500_000_000L) {
+            double fps = windowFrames / ((ns - windowStart) / 1e9);
+            if (fps < config.targetFps) {
+                adapt = Math.max(0.2, adapt * 0.8);
+            } else if (fps > config.targetFps * 1.25) {
+                adapt = Math.min(1, adapt * 1.15);
+            }
+            windowFrames = 0;
+            windowStart = ns;
+        }
+        lastFrameNs = ns;
+    }
+
     // ---- drawing a camera ----
+
+    private static boolean small(Minecraft mc) {
+        // Fabulous graphics and shader packs size their own buffers by the main target: those draw at window size
+        if (mc.options.graphicsMode().get() == net.minecraft.client.GraphicsStatus.FABULOUS) {
+            return false;
+        }
+        if (!irisChecked) {
+            irisChecked = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = c.getMethod("getInstance").invoke(null);
+                irisInUse = c.getMethod("isShaderPackInUse");
+            } catch (Throwable absent) {
+                irisInUse = null;
+            }
+        }
+        if (irisInUse == null) {
+            return true;
+        }
+        try {
+            return !(Boolean) irisInUse.invoke(irisApi);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean irisChecked;
+    private static java.lang.reflect.Method irisInUse;
+    private static Object irisApi;
+
+    private static TextureTarget target(int w, int h) {
+        return targets.computeIfAbsent(((long) w << 32) | h, k -> new TextureTarget(w, h, true, Minecraft.ON_OSX));
+    }
 
     private static void renderCamera(Minecraft mc, Feed f) {
         var level = mc.level;
         if (!(level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
             return;
         }
-        BlockPos p = d.camPos(f.slot);
-        if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
-            f.valid = false;
-            return;
-        }
-        Direction dir = level.getBlockState(p).getValue(CameraBlock.FACING);
         if (marker == null || marker.level() != level) {
             marker = EntityType.MARKER.create(level);
         }
-        double x = p.getX() + 0.5 + dir.getStepX() * 0.95, y = p.getY() + 0.94, z = p.getZ() + 0.5 + dir.getStepZ() * 0.95;
-        float yaw = dir.toYRot() + d.pan[f.slot], pitch = -d.tilt[f.slot];
+        double x, y, z;
+        float yaw, pitch, zoom = d.zoom[f.slot];
+        if (d.men[f.slot] != null) {
+            // a handheld camera: the picture comes from the operator's eyes (a little zoomed in, as a camera lens is)
+            var man = level.getPlayerByUUID(d.men[f.slot]);
+            if (man == null || d.status[f.slot] != DeskBlockEntity.OK) {
+                f.valid = false;
+                return;
+            }
+            var eye = man.getEyePosition(1.0F);
+            x = eye.x;
+            y = eye.y;
+            z = eye.z;
+            yaw = man.getViewYRot(1.0F);
+            pitch = man.getViewXRot(1.0F);
+            zoom = 0.2F;
+        } else {
+            BlockPos p = d.camPos(f.slot);
+            if (p == null || !level.hasChunkAt(p) || !(level.getBlockState(p).getBlock() instanceof CameraBlock) || d.status[f.slot] != DeskBlockEntity.OK) {
+                f.valid = false;
+                return;
+            }
+            var cstate = level.getBlockState(p);
+            CameraRig rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
+            x = rig.lens.x;
+            y = rig.lens.y;
+            z = rig.lens.z;
+            yaw = rig.yaw;
+            pitch = rig.pitch;
+        }
         marker.setPos(x, y, z);
         marker.xo = marker.xOld = x;
         marker.yo = marker.yOld = y;
@@ -216,27 +472,66 @@ public final class Feeds {
         marker.yRotO = yaw;
         marker.xRotO = pitch;
         Entity prev = mc.getCameraEntity();
-        int fov = mc.options.fov().get();
+        if (prev == marker || prev == null) {
+            prev = mc.player;
+        }
+        var cam = (CameraAccessor) mc.gameRenderer.getMainCamera();
+        Entity camEntity = cam.directorsystem$entity();
+        float eyeHeight = cam.directorsystem$eyeHeight(), eyeHeightOld = cam.directorsystem$eyeHeightOld();
         boolean hand = true;
         boolean hideGui = mc.options.hideGui;
+        // a camera always looks out of its own lens, whatever view the player has (third person would pull the picture back and show the player)
+        net.minecraft.client.CameraType view = mc.options.getCameraType();
+        // the world is drawn at the size of the picture: its own main target (not with Fabulous graphics or a shader pack)
+        RenderTarget saved = mc.getMainRenderTarget();
+        boolean small = small(mc);
+        int tw = f.hq ? f.w : quality() == 0.5 ? 480 : quality() == 1.5 ? 960 : W;
+        int th = tw * 9 / 16;
+        RenderTarget draw = small ? target(tw, th) : saved;
+        long t0 = System.nanoTime();
+        drawing = true;
         try {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            if (small) {
+                ((MinecraftAccessor) mc).directorsystem$setMainRenderTarget(draw);
+                aspect = 16F / 9F;
+            }
+            // between frames the window's own framebuffer is bound: draw into the main one, or the picture is the last finished frame (hotbar and all)
+            draw.bindWrite(true);
+            RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             mc.setCameraEntity(marker);
             mc.gameRenderer.setRenderHand(false);
-            mc.options.fov().set(Math.round(70F - 58F * d.zoom[f.slot]));
+            // the lens position is absolute: no eye height on top of it
+            cam.directorsystem$setEyeHeight(0);
+            cam.directorsystem$setEyeHeightOld(0);
+            fovOverride = 70F - 58F * zoom;
             mc.gameRenderer.renderLevel(1.0F, Util.getNanos(), new PoseStack());
-            RenderTarget main = mc.getMainRenderTarget();
-            int sw = Math.min(main.width, main.height * 16 / 9), sh = sw * 9 / 16, sx = (main.width - sw) / 2, sy = (main.height - sh) / 2;
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+            int sw = Math.min(draw.width, draw.height * 16 / 9), sh = sw * 9 / 16, sx = (draw.width - sw) / 2, sy = (draw.height - sh) / 2;
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw.frameBufferId);
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, f.rt.frameBufferId);
-            GL30.glBlitFramebuffer(sx, sy, sx + sw, sy + sh, 0, 0, W, H, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
+            GL30.glBlitFramebuffer(sx, sy, sx + sw, sy + sh, 0, 0, f.w, f.h, GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
             f.valid = true;
-            f.rendered = now;
+            f.seq++;
+            if (BENCH) {
+                GL30.glFinish();
+            }
+            worldRenders++;
+            worldNanos += System.nanoTime() - t0;
         } finally {
-            mc.options.fov().set(fov);
+            drawing = false;
+            aspect = 0;
+            fovOverride = 0;
+            if (small) {
+                ((MinecraftAccessor) mc).directorsystem$setMainRenderTarget(saved);
+            }
+            cam.directorsystem$setEntity(camEntity);
+            cam.directorsystem$setEyeHeight(eyeHeight);
+            cam.directorsystem$setEyeHeightOld(eyeHeightOld);
             mc.gameRenderer.setRenderHand(hand);
             mc.options.hideGui = hideGui;
+            mc.options.setCameraType(view);
             mc.setCameraEntity(prev);
-            mc.getMainRenderTarget().bindWrite(true);
+            saved.bindWrite(true);
         }
     }
 
@@ -246,8 +541,8 @@ public final class Feeds {
         if (!(mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
             return;
         }
-        Feed a = d.pgm >= 0 ? feeds.get(f.desk.asLong() + ":" + d.pgm) : null;
-        Feed b = d.pvw >= 0 && d.blend() > 0 ? feeds.get(f.desk.asLong() + ":" + d.pvw) : null;
+        Feed a = d.pgm >= 0 ? feeds.get(key(f.desk, d.pgm, f.hq)) : null;
+        Feed b = d.pvw >= 0 && d.blend() > 0 ? feeds.get(key(f.desk, d.pvw, f.hq)) : null;
         f.rt.bindWrite(true);
         RenderSystem.clearColor(0, 0, 0, 1);
         RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
@@ -279,7 +574,57 @@ public final class Feeds {
         drawGraphics(g, mc, d);
         g.flush();
         f.valid = true;
-        f.rendered = now;
+        f.seq++;
+        f.renderedNs = System.nanoTime();
+        mv.popPose();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(savedProj, savedSort);
+        RenderSystem.enableDepthTest();
+        mc.getMainRenderTarget().bindWrite(true);
+    }
+
+    /** All cameras at once, in a 4 x 4 grid with tally frames: for the multiview screen. */
+    private static void composeMultiview(Minecraft mc, Feed f) {
+        if (!(mc.level.getBlockEntity(f.desk) instanceof DeskBlockEntity d)) {
+            return;
+        }
+        f.rt.bindWrite(true);
+        RenderSystem.clearColor(0.03F, 0.04F, 0.06F, 1);
+        RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        Matrix4f savedProj = RenderSystem.getProjectionMatrix();
+        var savedSort = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, W, H, 0, 1000, 21000), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
+        mv.translate(0, 0, -11000);
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        int cw = W / 4, ch = H / 4;
+        for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+            int x = (i % 4) * cw, y = (i / 4) * ch;
+            Feed c = feeds.get(key(f.desk, i, false));
+            g.fill(x, y, x + cw, y + ch, 0xFF0B0E18);
+            if (c != null && c.valid && d.status[i] == DeskBlockEntity.OK) {
+                g.blit(c.tex, x + 2, y + 2, cw - 4, ch - 4, 0, H, W, -H, W, H);
+            }
+            g.flush();
+            var t = d.tallyOf(i);
+            int col = t == dev.tonyd365.directorsystem.Tally.PGM ? 0xFFFF8A1F : t == dev.tonyd365.directorsystem.Tally.PVW ? 0xFF2EE86A : 0xFF30333B;
+            g.fill(x, y, x + cw, y + 2, col);
+            g.fill(x, y + ch - 2, x + cw, y + ch, col);
+            g.fill(x, y, x + 2, y + ch, col);
+            g.fill(x + cw - 2, y, x + cw, y + ch, col);
+            g.fill(x + 3, y + 3, x + 40, y + 15, 0xB0000000);
+            g.drawString(mc.font, "CAM " + (i + 1), x + 5, y + 5, d.status[i] == DeskBlockEntity.OK ? 0xFFFFFFFF : 0xFF777777, false);
+        }
+        g.flush();
+        f.valid = true;
+        f.seq++;
+        f.renderedNs = System.nanoTime();
         mv.popPose();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(savedProj, savedSort);
@@ -341,22 +686,98 @@ public final class Feeds {
         }
     }
 
-    // ---- JPEG ----
+    // ---- HTTP: pictures read back without waiting for the GPU, compressed on another thread ----
 
-    private static byte[] encode(RenderTarget rt) {
-        try (NativeImage img = new NativeImage(W, H, false)) {
-            RenderSystem.bindTexture(rt.getColorTextureId());
-            img.downloadTexture(0, false);
-            img.flipY();
-            BufferedImage bi = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
-            for (int y = 0; y < H; y++) {
-                for (int x = 0; x < W; x++) {
-                    int abgr = img.getPixelRGBA(x, y);
-                    bi.setRGB(x, y, ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF));
-                }
+    private static final java.util.concurrent.ExecutorService JPEG = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "directorsystem-jpeg");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final AtomicBoolean BUSY = new AtomicBoolean();
+
+    /** Two pixel buffers taking turns: the picture is read into one while the one filled last time is picked up (never waited for). */
+    static final class Readback {
+        final int[] pbo = new int[2];
+        final boolean[] pending = new boolean[2];
+        int cur;
+        IntBuffer pixels;
+
+        Readback(int w, int h) {
+            for (int i = 0; i < 2; i++) {
+                pbo[i] = GL15.glGenBuffers();
+                GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pbo[i]);
+                GL15.glBufferData(GL21.GL_PIXEL_PACK_BUFFER, (long) w * h * 4, GL15.GL_STREAM_READ);
             }
-            ByteArrayOutputStream out = new ByteArrayOutputStream(40000);
-            ImageIO.write(bi, "jpg", out);
+            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
+            pixels = org.lwjgl.BufferUtils.createIntBuffer(w * h);
+        }
+    }
+
+    private static void encode(Req r, Feed f) {
+        if (f.seq == r.encodedSeq) {
+            return;
+        }
+        r.encodedSeq = f.seq;
+        if (r.readback == null) {
+            r.readback = new Readback(f.w, f.h);
+        }
+        Readback rb = r.readback;
+        // start reading this picture into one buffer ...
+        RenderSystem.bindTexture(f.rt.getColorTextureId());
+        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, rb.pbo[rb.cur]);
+        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, 0L);
+        rb.pending[rb.cur] = true;
+        // ... and pick up the one started last time (the GPU has long finished it)
+        int prev = 1 - rb.cur;
+        if (rb.pending[prev]) {
+            rb.pending[prev] = false;
+            if (BUSY.compareAndSet(false, true)) {
+                GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, rb.pbo[prev]);
+                rb.pixels.clear();
+                GL15.glGetBufferSubData(GL21.GL_PIXEL_PACK_BUFFER, 0, rb.pixels);
+                int[] px = new int[f.w * f.h];
+                rb.pixels.get(px);
+                int w = f.w, h = f.h;
+                JPEG.execute(() -> {
+                    try {
+                        byte[] j = jpeg(px, w, h);
+                        if (j != null) {
+                            r.jpeg = j;
+                            r.seq++;
+                        }
+                    } finally {
+                        BUSY.set(false);
+                    }
+                });
+            }
+        }
+        GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0);
+        rb.cur = prev;
+    }
+
+    private static BufferedImage jpegImage;
+
+    /** pixels: ARGB, bottom row first (as the GPU holds it). */
+    private static byte[] jpeg(int[] argb, int w, int h) {
+        try {
+            if (jpegImage == null || jpegImage.getWidth() != w || jpegImage.getHeight() != h) {
+                jpegImage = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+            }
+            int[] dst = ((DataBufferInt) jpegImage.getRaster().getDataBuffer()).getData();
+            for (int row = 0; row < h; row++) {
+                System.arraycopy(argb, (h - 1 - row) * w, dst, row * w, w);
+            }
+            ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+            ImageWriteParam param = writer.getDefaultWriteParam();
+            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionQuality(Math.max(1, Math.min(100, config.httpQuality)) / 100F);
+            ByteArrayOutputStream out = new ByteArrayOutputStream(w * h / 8);
+            try (var ios = new MemoryCacheImageOutputStream(out)) {
+                writer.setOutput(ios);
+                writer.write(null, new IIOImage(jpegImage, null, null), param);
+            } finally {
+                writer.dispose();
+            }
             return out.toByteArray();
         } catch (Exception e) {
             DirectorSystem.LOGGER.warn("JPEG encode failed: {}", e.toString());

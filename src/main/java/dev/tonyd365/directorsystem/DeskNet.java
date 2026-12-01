@@ -4,11 +4,13 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Client to server: a mouse-wheel notch over a desk control, and text typed for an on-air graphic. Button presses are plain right-clicks. */
+/** Client to server: a mouse-wheel notch over a console control, the right button held on one, and text typed for an on-air graphic. Plain presses are right-clicks. */
 public final class DeskNet {
     public static final ResourceLocation SCROLL = DirectorSystem.id("desk_scroll");
+    public static final ResourceLocation HOLD = DirectorSystem.id("desk_hold");
     public static final ResourceLocation TEXT = DirectorSystem.id("desk_text");
 
     private DeskNet() {
@@ -22,28 +24,44 @@ public final class DeskNet {
         buf.writeByte(dir);
     }
 
+    private interface Action {
+        void run(ConsoleEntity ce, Panel.Control c, Panel.Pt p, int dir);
+    }
+
+    private static void handle(Player player, BlockPos pos, Vec3 hit, int dir, Action action) {
+        if (player.distanceToSqr(Vec3.atCenterOf(pos)) > 144 || !(player.level().getBlockEntity(pos) instanceof ConsoleEntity ce)) {
+            return;
+        }
+        var state = player.level().getBlockState(pos);
+        if (!state.hasProperty(ConsoleBlock.FACING)) {
+            return;
+        }
+        Panel.Pt p = ce.panel().local(pos, state.getValue(ConsoleBlock.FACING), hit);
+        Panel.Control c = ce.panel().at(p.u(), p.v());
+        if (c != null) {
+            action.run(ce, c, p, dir);
+        }
+    }
+
     static void register() {
         ServerPlayNetworking.registerGlobalReceiver(SCROLL, (server, player, handler, buf, sender) -> {
             BlockPos pos = buf.readBlockPos();
             Vec3 hit = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
             int dir = buf.readByte() > 0 ? 1 : -1;
-            server.execute(() -> {
-                if (player.distanceToSqr(Vec3.atCenterOf(pos)) > 100 || !(player.level().getBlockEntity(pos) instanceof DeskBlockEntity desk)) {
-                    return;
-                }
-                Panel.Pt p = Panel.local(pos, desk.getBlockState().getValue(DeskBlock.FACING), hit);
-                Panel.Control c = Panel.at(p.u(), p.v());
-                if (c != null) {
-                    DeskControls.scroll(desk, c, dir);
-                }
-            });
+            server.execute(() -> handle(player, pos, hit, dir, (ce, c, p, d) -> ce.scroll(c, d)));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(HOLD, (server, player, handler, buf, sender) -> {
+            BlockPos pos = buf.readBlockPos();
+            Vec3 hit = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            buf.readByte();
+            server.execute(() -> handle(player, pos, hit, 0, (ce, c, p, d) -> ce.hold(c, p)));
         });
         ServerPlayNetworking.registerGlobalReceiver(TEXT, (server, player, handler, buf, sender) -> {
             BlockPos pos = buf.readBlockPos();
             int index = buf.readByte();
             String text = buf.readUtf(120);
             server.execute(() -> {
-                if (player.distanceToSqr(Vec3.atCenterOf(pos)) <= 100 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity desk) {
+                if (player.distanceToSqr(Vec3.atCenterOf(pos)) <= 144 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity desk) {
                     desk.setText(index, text);
                 }
             });

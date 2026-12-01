@@ -19,8 +19,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ScreenBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    public ScreenBlock(Properties properties) {
+    /** true: shows all cameras; false: shows what the desk sends to the audience screens. */
+    public final boolean multiview;
+
+    public ScreenBlock(Properties properties, boolean multiview) {
         super(properties);
+        this.multiview = multiview;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 
@@ -42,6 +46,20 @@ public class ScreenBlock extends BaseEntityBlock {
             case WEST -> Block.box(13, 0, 0, 16, 16, 16);
             default -> Block.box(0, 0, 0, 16, 16, 3);
         };
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                    net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (player.getItemInHand(hand).getItem() instanceof RemoteItem || !(level.getBlockEntity(pos) instanceof ScreenBlockEntity se)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            se.muted = !se.muted;
+            se.setChanged();
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(se.muted ? "message.directorsystem.screen.muted" : "message.directorsystem.screen.sound"), true);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

@@ -1,0 +1,25 @@
+package dev.tonyd365.directorsystem;
+
+/** A console's block entity: what its panel controls do. The same calls serve right-clicks, held buttons and the mouse wheel. */
+public interface ConsoleEntity {
+    Panel panel();
+
+    /** A right-click on a control (server side). */
+    void press(Panel.Control c, Panel.Pt p);
+
+    /** The right button is held on a control: called every tick. */
+    default void hold(Panel.Control c, Panel.Pt p) {
+    }
+
+    /** One notch of the mouse wheel; returns whether the control reacts to it. */
+    default boolean scroll(Panel.Control c, int dir) {
+        return false;
+    }
+
+    boolean holdable(Panel.Control c);
+
+    boolean scrollable(Panel.Control c);
+
+    /** The text shown when pointing at a control (client). */
+    String readout(Panel.Control c);
+}

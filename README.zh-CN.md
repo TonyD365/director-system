@@ -34,7 +34,7 @@
 
 ## OBS（HTTP）
 
-默认关闭。在 `config/directorsystem.json` 里设 `"httpEnabled": true`（端口 `httpPort`，默认 8765）后重启。默认只监听 `127.0.0.1`，设 `"httpAllowNetwork": true` 才对局域网开放。`/program.html` 和 `/camera/N.html`（N 为 1 到 16）给 OBS 的浏览器源；`.mjpg` 是 MJPEG 流（媒体源）；`.jpg` 是单张快照。播出画面带字幕包装，机位画面是干净的。
+默认关闭。在 `config/directorsystem.json` 里设 `"httpEnabled": true`（端口 `httpPort`，默认 8765）后重启。默认只监听 `127.0.0.1`，设 `"httpAllowNetwork": true` 才对局域网开放。`/program.html` 和 `/camera/N.html`（N 为 1 到 16）给 OBS 的浏览器源；`.mjpg` 是 MJPEG 流（媒体源）；`.jpg` 是单张快照。播出画面带字幕包装，机位画面是干净的。HTTP 画面默认 1280×720（`httpWidth`：960、1280 或 1920；`httpQuality`：JPEG 质量）。世界里屏幕和监视器上的画面只在你看得到、够近（`feedDistance`，64 格）且朝向你时才绘制，游戏帧率低于 `targetFps`（60）时自动降低刷新率；`feedQuality` 可设 `off`、`low`、`medium`、`high`。
 
 ## 怎么用
 
@@ -53,4 +53,6 @@
 
 ## 许可
 
-[MIT](LICENSE)。独立模组，与任何广播设备厂商无关。
+[MIT](LICENSE)。独立模组，与任何广播设备厂商无关。**VenueSound 音箱（可选）。** 装了带音箱音频接口的 VenueSound 时，扩声音箱播放的声音会被音箱范围内的摄像机麦克风收到，音量 = (1 − 距离 / 音箱范围) × 麦克风电平，出现在该摄像机和播出的 HTTP 声音里（同一个音箱被播出的两个输入同时听到时只算一次；多个音箱相加并做软限幅）。不会在观众屏幕和耳机里重放，因为扩声系统已经在现场播了。用作入耳发射器或内部通话站的音箱不会被收。
+
+

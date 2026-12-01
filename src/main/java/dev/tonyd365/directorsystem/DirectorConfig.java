@@ -15,6 +15,20 @@ public final class DirectorConfig {
     /** false: only this computer (127.0.0.1) can connect; true: other computers on the network too. */
     public boolean httpAllowNetwork = false;
 
+    /**
+     * How good the pictures on screens and monitors in the world are: "off" (none), "low", "medium" or "high". It sets
+     * how often they are redrawn and how large the world is drawn for them.
+     */
+    public String feedQuality = "medium";
+    /** Screens and monitors further away than this (blocks) show a still picture and cost nothing. */
+    public int feedDistance = 64;
+    /** The frame rate the pictures give way to: when the game runs slower than this they are drawn less often. */
+    public int targetFps = 60;
+    /** Width of the pictures the HTTP output serves (16:9): 960, 1280 or 1920. The screens in the world stay small. */
+    public int httpWidth = 1280;
+    /** JPEG quality of the HTTP pictures, 1..100. */
+    public int httpQuality = 90;
+
     public static DirectorConfig load() {
         Path file = FabricLoader.getInstance().getConfigDir().resolve("directorsystem.json");
         Gson gson = new GsonBuilder().setPrettyPrinting().create();

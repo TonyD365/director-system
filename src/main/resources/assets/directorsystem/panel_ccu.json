@@ -1,0 +1,470 @@
+{
+ "width": 512,
+ "height": 256,
+ "controls": [
+  {
+   "id": "sel.0",
+   "kind": "button",
+   "x": 16,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 1",
+   "text": "1",
+   "style": "sel"
+  },
+  {
+   "id": "sel.1",
+   "kind": "button",
+   "x": 60,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 2",
+   "text": "2",
+   "style": "sel"
+  },
+  {
+   "id": "sel.2",
+   "kind": "button",
+   "x": 104,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 3",
+   "text": "3",
+   "style": "sel"
+  },
+  {
+   "id": "sel.3",
+   "kind": "button",
+   "x": 148,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 4",
+   "text": "4",
+   "style": "sel"
+  },
+  {
+   "id": "sel.4",
+   "kind": "button",
+   "x": 192,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 5",
+   "text": "5",
+   "style": "sel"
+  },
+  {
+   "id": "sel.5",
+   "kind": "button",
+   "x": 236,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 6",
+   "text": "6",
+   "style": "sel"
+  },
+  {
+   "id": "sel.6",
+   "kind": "button",
+   "x": 280,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 7",
+   "text": "7",
+   "style": "sel"
+  },
+  {
+   "id": "sel.7",
+   "kind": "button",
+   "x": 324,
+   "y": 100,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 8",
+   "text": "8",
+   "style": "sel"
+  },
+  {
+   "id": "sel.8",
+   "kind": "button",
+   "x": 16,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 9",
+   "text": "9",
+   "style": "sel"
+  },
+  {
+   "id": "sel.9",
+   "kind": "button",
+   "x": 60,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 10",
+   "text": "10",
+   "style": "sel"
+  },
+  {
+   "id": "sel.10",
+   "kind": "button",
+   "x": 104,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 11",
+   "text": "11",
+   "style": "sel"
+  },
+  {
+   "id": "sel.11",
+   "kind": "button",
+   "x": 148,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 12",
+   "text": "12",
+   "style": "sel"
+  },
+  {
+   "id": "sel.12",
+   "kind": "button",
+   "x": 192,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 13",
+   "text": "13",
+   "style": "sel"
+  },
+  {
+   "id": "sel.13",
+   "kind": "button",
+   "x": 236,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 14",
+   "text": "14",
+   "style": "sel"
+  },
+  {
+   "id": "sel.14",
+   "kind": "button",
+   "x": 280,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 15",
+   "text": "15",
+   "style": "sel"
+  },
+  {
+   "id": "sel.15",
+   "kind": "button",
+   "x": 324,
+   "y": 126,
+   "w": 40,
+   "h": 22,
+   "hint": "Control camera 16",
+   "text": "16",
+   "style": "sel"
+  },
+  {
+   "id": "stick",
+   "kind": "stick",
+   "x": 24,
+   "y": 172,
+   "w": 118,
+   "h": 74,
+   "hint": "Pan / tilt: hold the right button towards a side, scroll to zoom",
+   "text": "",
+   "style": "trans"
+  },
+  {
+   "id": "zoom",
+   "kind": "fader",
+   "x": 176,
+   "y": 180,
+   "w": 14,
+   "h": 66,
+   "hint": "Zoom (top = in)",
+   "text": "",
+   "style": "trans"
+  },
+  {
+   "id": "track",
+   "kind": "fader",
+   "x": 210,
+   "y": 180,
+   "w": 14,
+   "h": 66,
+   "hint": "Track position (slider) or boom lift (jib); top = far",
+   "text": "",
+   "style": "trans"
+  },
+  {
+   "id": "speed.0",
+   "kind": "button",
+   "x": 246,
+   "y": 172,
+   "w": 38,
+   "h": 18,
+   "hint": "Preset move speed: slow",
+   "text": "SLOW",
+   "style": "trans"
+  },
+  {
+   "id": "speed.1",
+   "kind": "button",
+   "x": 288,
+   "y": 172,
+   "w": 38,
+   "h": 18,
+   "hint": "Preset move speed: med",
+   "text": "MED",
+   "style": "trans"
+  },
+  {
+   "id": "speed.2",
+   "kind": "button",
+   "x": 330,
+   "y": 172,
+   "w": 38,
+   "h": 18,
+   "hint": "Preset move speed: fast",
+   "text": "FAST",
+   "style": "trans"
+  },
+  {
+   "id": "preset.0",
+   "kind": "button",
+   "x": 246,
+   "y": 194,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 1: recall (or store when STORE is armed)",
+   "text": "P1",
+   "style": "preset"
+  },
+  {
+   "id": "preset.1",
+   "kind": "button",
+   "x": 278,
+   "y": 194,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 2: recall (or store when STORE is armed)",
+   "text": "P2",
+   "style": "preset"
+  },
+  {
+   "id": "preset.2",
+   "kind": "button",
+   "x": 310,
+   "y": 194,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 3: recall (or store when STORE is armed)",
+   "text": "P3",
+   "style": "preset"
+  },
+  {
+   "id": "preset.3",
+   "kind": "button",
+   "x": 342,
+   "y": 194,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 4: recall (or store when STORE is armed)",
+   "text": "P4",
+   "style": "preset"
+  },
+  {
+   "id": "preset.4",
+   "kind": "button",
+   "x": 246,
+   "y": 216,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 5: recall (or store when STORE is armed)",
+   "text": "P5",
+   "style": "preset"
+  },
+  {
+   "id": "preset.5",
+   "kind": "button",
+   "x": 278,
+   "y": 216,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 6: recall (or store when STORE is armed)",
+   "text": "P6",
+   "style": "preset"
+  },
+  {
+   "id": "preset.6",
+   "kind": "button",
+   "x": 310,
+   "y": 216,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 7: recall (or store when STORE is armed)",
+   "text": "P7",
+   "style": "preset"
+  },
+  {
+   "id": "preset.7",
+   "kind": "button",
+   "x": 342,
+   "y": 216,
+   "w": 28,
+   "h": 20,
+   "hint": "Preset 8: recall (or store when STORE is armed)",
+   "text": "P8",
+   "style": "preset"
+  },
+  {
+   "id": "store",
+   "kind": "button",
+   "x": 246,
+   "y": 238,
+   "w": 60,
+   "h": 12,
+   "hint": "Arm STORE, then press a preset to save this camera's position",
+   "text": "STORE",
+   "style": "store"
+  },
+  {
+   "id": "home",
+   "kind": "button",
+   "x": 312,
+   "y": 238,
+   "w": 60,
+   "h": 12,
+   "hint": "Send this camera to its centre position",
+   "text": "HOME",
+   "style": "trans"
+  },
+  {
+   "id": "mic.builtin",
+   "kind": "button",
+   "x": 392,
+   "y": 108,
+   "w": 104,
+   "h": 28,
+   "hint": "Built-in microphone of this camera on / off (the slider has none)",
+   "text": "BUILT-IN MIC",
+   "style": "on"
+  },
+  {
+   "id": "mic.ext",
+   "kind": "button",
+   "x": 392,
+   "y": 142,
+   "w": 104,
+   "h": 28,
+   "hint": "External microphones bound to this camera on / off",
+   "text": "EXT MICS",
+   "style": "on"
+  },
+  {
+   "id": "mic.level",
+   "kind": "fader",
+   "x": 436,
+   "y": 192,
+   "w": 16,
+   "h": 52,
+   "hint": "Microphone level of this camera (top = loud)",
+   "text": "",
+   "style": "trans"
+  }
+ ],
+ "plates": [
+  {
+   "x": 8,
+   "y": 30,
+   "w": 496,
+   "h": 52,
+   "title": "CAMERA CONTROL UNIT"
+  },
+  {
+   "x": 8,
+   "y": 90,
+   "w": 368,
+   "h": 64,
+   "title": "CAMERA SELECT"
+  },
+  {
+   "x": 8,
+   "y": 160,
+   "w": 150,
+   "h": 92,
+   "title": "PAN / TILT"
+  },
+  {
+   "x": 164,
+   "y": 160,
+   "w": 70,
+   "h": 92,
+   "title": ""
+  },
+  {
+   "x": 240,
+   "y": 160,
+   "w": 136,
+   "h": 92,
+   "title": "PRESETS"
+  },
+  {
+   "x": 384,
+   "y": 90,
+   "w": 120,
+   "h": 162,
+   "title": "AUDIO"
+  }
+ ],
+ "labels": [
+  {
+   "x": 170,
+   "y": 164,
+   "w": 24,
+   "h": 9,
+   "text": "ZOOM",
+   "style": "title"
+  },
+  {
+   "x": 204,
+   "y": 164,
+   "w": 26,
+   "h": 9,
+   "text": "TRACK",
+   "style": "title"
+  },
+  {
+   "x": 392,
+   "y": 178,
+   "w": 40,
+   "h": 10,
+   "text": "LEVEL",
+   "style": "title"
+  }
+ ],
+ "extras": [
+  {
+   "kind": "lcd",
+   "x": 16,
+   "y": 40,
+   "w": 480,
+   "h": 38
+  }
+ ]
+}

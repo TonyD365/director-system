@@ -4,9 +4,17 @@
 
 First version, for Minecraft 1.20.1 (Fabric, client and server).
 
-- Wireless Camera (16 per desk) with a tally light: orange on program, green on preview, off otherwise.
-- Director Desk: a 3 x 2 block console operated by right-clicking the controls on the block (mouse wheel on faders), with 16 inputs, PGM and PVW rows, CUT, AUTO, FTB, T-bar, camera control (pan, tilt, zoom) and on-air graphics (lower third, logo, title card, ticker). Live preview and program pictures on its monitor.
-- Audience Screen showing the program picture; touching screens join into one picture.
-- Pairing Remote for cameras and screens (range 64 blocks).
+- Wireless cameras (16 per desk): studio tripod, slider and jib, with tally lamps (orange on program, green on preview, off otherwise); the lens never changes colour.
+- Director Desk (7 x 2) with a cue list for the graphics (8 cues, GO, STORE, CLEAR) and an on-air clock: program and preview buses, CUT, AUTO with a mix length, FTB, T-bar, ON AIR lamp, on-air graphics (lower third, logo, title card, ticker), audience screen routing, a monitor with live preview and program.
+- Sound over HTTP for OBS: /program.wav and /camera/N.wav (endless WAV streams), also in the browser-source pages.
+- Sound: built-in microphones (not on the slider), external Shotgun / Boom / Lavalier microphones bound to a camera, program sound at the audience screens and in Director Headphones, audio section on the control unit.
+- Handheld Camera: the player is the camera, carried on the shoulder, with a viewfinder tally frame.
+- Camera Control Unit: joystick (springs back), zoom and track faders, 8 presets per camera, speeds, HOME.
+- Audience Screen and Multiview Screen (all cameras live); touching screens join into one picture.
+- Pairing Remote for cameras, screens and control units (range 64 blocks).
 - OBS output over HTTP (off by default, localhost only unless enabled): JPEG, MJPEG and HTML pages for the program and each camera. Pictures are drawn by the client.
-- Self-test (`-Pselftest=true`) with 23 checks, including tally colours and right-clicks on the panel.
+- Consoles are drawn in code and kept in video memory, like StageDesk.
+- Pictures cost less frame rate: a screen or monitor is only drawn while it is in view, faces the player and is near (`feedDistance`); the program camera is drawn 15 times a second, the preview camera 10, every other camera once; one world render per frame at most; all rates drop when the game runs below `targetFps` and rise again with room to spare; `feedQuality` off / low / medium / high.
+- The HTTP output is sharper: 1280 x 720 by default (`httpWidth` 960, 1280 or 1920, `httpQuality` for the JPEG), read back from the GPU without waiting and compressed on another thread. The pictures on screens in the world stay small.
+- VenueSound speakers in the camera microphones (optional, needs a VenueSound with its speaker audio API): what a PA speaker plays is picked up by the microphones in its reach, at (1 - distance / speaker range) times the microphone level, summed and softly limited, one frame every 20 ms per output, in the HTTP sound of each camera and of the program. Screens and headphones do not replay it (the PA already plays it in the room).
+- Self-test (`-Pselftest=true`) with 59 checks, including tally colours and right-clicks on the panel.

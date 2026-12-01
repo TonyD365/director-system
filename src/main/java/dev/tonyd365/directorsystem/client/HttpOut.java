@@ -2,6 +2,7 @@ package dev.tonyd365.directorsystem.client;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import dev.tonyd365.directorsystem.AudioNet;
 import dev.tonyd365.directorsystem.DirectorConfig;
 import dev.tonyd365.directorsystem.DirectorSystem;
 
@@ -31,6 +32,7 @@ final class HttpOut {
                 t.setDaemon(true);
                 return t;
             }));
+            AudioMixer.start();
             server.start();
             DirectorSystem.LOGGER.info("OBS output on http://{}:{}/ ({})", cfg.httpAllowNetwork ? "this-computer" : "127.0.0.1", cfg.httpPort,
                     cfg.httpAllowNetwork ? "reachable from the network" : "this computer only");
@@ -52,7 +54,7 @@ final class HttpOut {
         String path = ex.getRequestURI().getPath();
         try {
             if (path.equals("/")) {
-                StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif'><h3>Minecraft Live Director System</h3><ul><li><a href='/program.html'>program</a> (<a href='/program.jpg'>jpg</a>, <a href='/program.mjpg'>mjpg</a>)</li>");
+                StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif'><h3>Minecraft Live Director System</h3><ul><li><a href='/program.html'>program</a> (<a href='/program.jpg'>jpg</a>, <a href='/program.mjpg'>mjpg</a>, <a href='/program.wav'>wav sound</a>)</li>");
                 for (int i = 1; i <= 16; i++) {
                     sb.append("<li><a href='/camera/").append(i).append(".html'>camera ").append(i).append("</a> (<a href='/camera/").append(i).append(".jpg'>jpg</a>)</li>");
                 }
@@ -72,9 +74,33 @@ final class HttpOut {
                     return;
                 }
             }
-            if (path.endsWith(".html")) {
+            if (path.endsWith(".wav")) {
+                // endless WAV: 48 kHz, mono, 16 bit; sound of the program, or of one camera's microphones
+                int bus = program ? AudioNet.PROGRAM : slot;
+                ex.getResponseHeaders().set("Content-Type", "audio/wav");
+                ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+                ex.getResponseHeaders().set("Cache-Control", "no-store");
+                ex.sendResponseHeaders(200, 0);
+                try (OutputStream o = ex.getResponseBody()) {
+                    o.write(AudioMixer.header());
+                    int seen = AudioMixer.seq(bus) - 1;
+                    while (true) {
+                        int now = AudioMixer.seq(bus);
+                        if (now == seen) {
+                            Thread.sleep(4);
+                            continue;
+                        }
+                        seen = now;
+                        o.write(AudioMixer.chunk(bus));
+                        o.flush();
+                    }
+                } catch (IOException | InterruptedException closed) {
+                    // the listener went away
+                }
+            } else if (path.endsWith(".html")) {
                 String img = program ? "/program.mjpg" : "/camera/" + (slot + 1) + ".mjpg";
-                send(ex, 200, "text/html", ("<html><body style='margin:0;background:#000'><img src='" + img + "' style='width:100%;height:100%;object-fit:contain'></body></html>").getBytes());
+                String wav = program ? "/program.wav" : "/camera/" + (slot + 1) + ".wav";
+                send(ex, 200, "text/html", ("<html><body style='margin:0;background:#000'><img src='" + img + "' style='width:100%;height:100%;object-fit:contain'><audio src='" + wav + "' autoplay></audio></body></html>").getBytes());
             } else if (path.endsWith(".jpg")) {
                 Feeds.Req r = Feeds.request(program, slot);
                 byte[] jpeg = waitFor(r, -1);
