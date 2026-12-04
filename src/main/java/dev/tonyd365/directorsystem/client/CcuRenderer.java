@@ -82,7 +82,7 @@ public class CcuRenderer implements BlockEntityRenderer<CcuBlockEntity> {
         }, c -> {
             String[] id = c.id().split("\\.");
             return d != null && id[0].equals("sel") && !id[1].equals("shift") ? String.valueOf(d.ctrlPage * DeskBlockEntity.KEYS + Integer.parseInt(id[1]) + 1) : c.text();
-        });
+        }, 0);
         Panel.Extra lcd = panel.extras.get(0);
         double top = ConsoleGfx.KEY_Y + ConsoleGfx.PLATE_H + 0.7;
         if (d == null) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Smaller director desk**: 5 x 2 blocks instead of 7 x 2, with every key at least as large as before. The module next to the T-bar has two pages, on-air graphics and the cue list (the PAGE key under the transition keys); the cue list is also on the monitor under the camera tiles. A desk placed by an older version keeps its main block and everything it knows; its two outer columns are taken away when it loads (nothing drops).
+- **Smooth T-bar**: hold the right button on the handle and drag it with the crosshair (clicking elsewhere on the slot no longer jumps); your own drag is drawn at your frame rate, others' drags and AUTO are drawn between the ticks, including the mix on the screens. The wheel moves 2 % a notch, faster when spun. At the top the pictures swap when you let go there or hold it for a moment.
+- Fixed: during AUTO the pictures on the game screens and over HTTP did not mix, they changed at the end.
+
 ## 0.1.0-beta.2 (unreleased)
 
 - **The mod id and the jar were renamed**: `directorsystem` is now `minecraft_live_director_system` (the jar is `minecraft-live-director-system-<version>+mc1.20.1.jar`; the display name is the same). Worlds saved with 0.1.0-beta.1 are converted when they are opened: its blocks, items and block entities are read under the new id (desks with their pairings, cue texts and presets, cameras, screens, microphones, control units, the items in chests and inventories with their tags). Config: `config/directorsystem.json` is copied to `config/minecraft_live_director_system.json` the first time (the old file is left).

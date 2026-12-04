@@ -73,56 +73,58 @@ class Layout:
         self.name, self.cols, self.rows, self.main_col = name, cols, rows, main_col
         self.w, self.h = cols * 128, rows * 128
         self.controls, self.plates, self.titles, self.labels, self.extras = [], [], [], [], []
-    def ctl(self, id, kind, x, y, w, h, hint, text="", style="trans"):
-        self.controls.append({"id": id, "kind": kind, "x": x, "y": y, "w": w, "h": h, "hint": hint, "text": text, "style": style})
-    def plate(self, x, y, w, h, title=None):
-        self.plates.append((x, y, w, h)); self.titles.append(title or "")
-    def label(self, x, y, w, h, text, style="plate"): self.labels.append((x, y, w, h, text, style))
+        self.platePages = []
+    def ctl(self, id, kind, x, y, w, h, hint, text="", style="trans", page=-1):
+        self.controls.append({"id": id, "kind": kind, "x": x, "y": y, "w": w, "h": h, "hint": hint, "text": text, "style": style, "page": page})
+    def plate(self, x, y, w, h, title=None, page=-1):
+        self.plates.append((x, y, w, h)); self.titles.append(title or ""); self.platePages.append(page)
+    def label(self, x, y, w, h, text, style="plate", page=-1): self.labels.append((x, y, w, h, text, style, page))
 
-desk = Layout("desk", 7, 2, 3)   # 7 wide, 2 deep: the bus and cue sections side by side
-desk.plate(8, 50, 880, 72, "SOURCE BUSES")
+desk = Layout("desk", 5, 2, 2)   # 5 wide, 2 deep (VenueSound's VS-24 footprint); graphics and the cue list share one module with a page key
+desk.plate(8, 50, 628, 72, "SOURCE BUSES")
 desk.label(12, 62, 36, 18, "PGM"); desk.label(12, 92, 36, 18, "PVW")
 for i in range(17):
     x = 56 + 31 * i; t = str(i + 1) if i < 16 else "BLK"
     desk.ctl(f"pgm.{i}", "button", x, 62, 28, 22, "Program: " + ("black" if i == 16 else f"camera {i+1}"), t, "pgm")
     desk.ctl(f"pvw.{i}", "button", x, 92, 28, 22, "Preview: " + ("nothing" if i == 16 else f"camera {i+1}"), t, "pvw")
-desk.ctl("shift", "button", 590, 62, 52, 52, "SHIFT: the keys switch between cameras 1-16 and 17-32 (lit when program or preview is on the other page)", "SHIFT", "trans")
+desk.ctl("shift", "button", 586, 62, 46, 52, "SHIFT: the keys switch between cameras 1-16 and 17-32 (lit when program or preview is on the other page)", "SHIFT", "trans")
 desk.plate(8, 128, 152, 122, "TRANSITION")
 for i, (id, t, st, hint) in enumerate((("cut", "CUT", "trans", "Cut: swap preview and program"), ("auto", "AUTO", "trans", "Auto: mix preview onto program"), ("ftb", "FTB", "ftb", "Fade to black"))):
     desk.ctl(id, "button", 14 + 48 * i, 144, 44, 42, hint, t, st)
 for i, (s_, t) in enumerate((("0.5", "0.5s"), ("1", "1s"), ("2", "2s"), ("3", "3s"))):
-    desk.ctl(f"rate.{i}", "button", 14 + 36 * i, 196, 33, 24, f"Auto mix length {t}", t, "trans")
-desk.plate(166, 128, 236, 122, "ON-AIR GRAPHICS")
+    desk.ctl(f"rate.{i}", "button", 14 + 36 * i, 192, 33, 24, f"Auto mix length {t}", t, "trans")
+desk.ctl("gfx.page", "button", 14, 222, 140, 23, "Swap the module next to the T-bar between the on-air graphics and the cue list", "GRAPHICS / CUES", "sel")
+desk.plate(164, 128, 56, 122, "T-BAR")
+desk.ctl("tbar", "fader", 184, 146, 16, 98, "T-bar: hold the right button on the handle and move the crosshair (top = done)")
+desk.plate(224, 128, 252, 122, "ON-AIR GRAPHICS", 0)
 for i, name in enumerate(("LOWER 3RD", "LOGO", "TITLE", "TICKER")):
     y = 150 + 24 * i
-    desk.label(170, y + 1, 58, 20, name)
-    desk.ctl(f"gfx.toggle.{i}", "button", 230, y, 30, 21, name.title() + " on/off", "ON", "on")
-    desk.ctl(f"gfx.color.{i}", "button", 264, y, 20, 21, name.title() + " colour", "", "col")
+    desk.label(228, y + 1, 58, 20, name, page=0)
+    desk.ctl(f"gfx.toggle.{i}", "button", 288, y, 30, 21, name.title() + " on/off", "ON", "on", 0)
+    desk.ctl(f"gfx.color.{i}", "button", 322, y, 20, 21, name.title() + " colour", "", "col", 0)
     if i == 0:
-        desk.ctl("gfx.text.0", "text", 288, y, 54, 21, "Lower third: name (click to type)", "NAME", "text")
-        desk.ctl("gfx.text.1", "text", 346, y, 52, 21, "Lower third: second line (click to type)", "LINE 2", "text")
+        desk.ctl("gfx.text.0", "text", 346, y, 62, 21, "Lower third: name (click to type)", "NAME", "text", 0)
+        desk.ctl("gfx.text.1", "text", 411, y, 61, 21, "Lower third: second line (click to type)", "LINE 2", "text", 0)
     else:
-        desk.ctl(f"gfx.text.{i+1}", "text", 288, y, 110, 21, name.title() + " text (click to type)", "TEXT", "text")
-desk.plate(408, 128, 158, 122, "MONITORING")
-desk.extras.append(("onair", 414, 148, 146, 24))
-desk.extras.append(("lcd", 414, 176, 146, 30))
-desk.label(414, 210, 146, 10, "AUDIENCE SCREENS", "title")
-desk.ctl("screen.0", "button", 414, 222, 32, 24, "Audience screens show the program", "PGM", "pgm")
-desk.ctl("screen.1", "button", 450, 222, 32, 24, "Audience screens show the preview camera", "PVW", "pvw")
-desk.ctl("screen.2", "button", 486, 222, 32, 24, "Audience screens show all cameras", "ALL", "src")
-desk.ctl("vol.down", "button", 524, 222, 18, 24, "Audience screen speakers quieter", "-", "trans")
-desk.ctl("vol.up", "button", 544, 222, 18, 24, "Audience screen speakers louder", "+", "trans")
-desk.extras.append(("timer", 650, 64, 226, 46))
-desk.plate(572, 128, 60, 122, "T-BAR")
-desk.plate(640, 128, 248, 122, "CUE LIST (ON-AIR GRAPHICS)")
+        desk.ctl(f"gfx.text.{i+1}", "text", 346, y, 126, 21, name.title() + " text (click to type)", "TEXT", "text", 0)
+desk.plate(224, 128, 252, 122, "CUE LIST (ON-AIR GRAPHICS)", 1)
 for i in range(8):
-    desk.ctl(f"cue.{i}", "button", 648 + 58 * (i % 3), 146 + 22 * (i // 3), 54, 19, f"Select cue {i+1}", f"CUE {i+1}", "sel")
-desk.ctl("cue.prev", "button", 648, 216, 54, 24, "Select the previous cue", "PREV", "trans")
-desk.ctl("cue.next", "button", 706, 216, 54, 24, "Select the next cue", "NEXT", "trans")
-desk.ctl("cue.store", "button", 764, 216, 56, 24, "Store the current graphics texts in the selected cue", "STORE", "store")
-desk.ctl("cue.go", "button", 826, 146, 56, 62, "GO: take the selected cue on air (lower third, ticker), then step to the next", "GO", "pvw")
-desk.ctl("cue.clear", "button", 826, 216, 56, 24, "Clear: all graphics off", "CLEAR", "ftb")
-desk.ctl("tbar", "fader", 594, 146, 16, 98, "T-bar: mix preview onto program (top = done)")
+    desk.ctl(f"cue.{i}", "button", 230 + 58 * (i % 3), 146 + 22 * (i // 3), 54, 19, f"Select cue {i+1}", f"CUE {i+1}", "sel", 1)
+desk.ctl("cue.prev", "button", 230, 216, 54, 27, "Select the previous cue", "PREV", "trans", 1)
+desk.ctl("cue.next", "button", 288, 216, 54, 27, "Select the next cue", "NEXT", "trans", 1)
+desk.ctl("cue.store", "button", 346, 216, 56, 27, "Store the current graphics texts in the selected cue", "STORE", "store", 1)
+desk.ctl("cue.go", "button", 406, 146, 66, 63, "GO: take the selected cue on air (lower third, ticker), then step to the next", "GO", "pvw", 1)
+desk.ctl("cue.clear", "button", 406, 216, 66, 27, "Clear: all graphics off", "CLEAR", "ftb", 1)
+desk.plate(480, 128, 156, 122, "MONITORING")
+desk.extras.append(("onair", 484, 148, 64, 24))
+desk.extras.append(("timer", 552, 148, 80, 24))
+desk.extras.append(("lcd", 484, 176, 148, 30))
+desk.label(484, 210, 148, 10, "AUDIENCE SCREENS", "title")
+desk.ctl("screen.0", "button", 484, 222, 32, 24, "Audience screens show the program", "PGM", "pgm")
+desk.ctl("screen.1", "button", 520, 222, 32, 24, "Audience screens show the preview camera", "PVW", "pvw")
+desk.ctl("screen.2", "button", 556, 222, 32, 24, "Audience screens show all cameras", "ALL", "src")
+desk.ctl("vol.down", "button", 594, 222, 18, 24, "Audience screen speakers quieter", "-", "trans")
+desk.ctl("vol.up", "button", 614, 222, 18, 24, "Audience screen speakers louder", "+", "trans")
 
 ccu = Layout("ccu", 4, 2, 1)
 ccu.plate(8, 30, 496, 52, "CAMERA CONTROL UNIT")
@@ -152,9 +154,9 @@ ccu.ctl("mic.level", "fader", 436, 192, 16, 52, "Microphone level of this camera
 
 for L in (desk, ccu):
     json.dump({"width": L.w, "height": L.h,
-               "controls": [{"id": c["id"], "kind": c["kind"], "x": c["x"], "y": c["y"], "w": c["w"], "h": c["h"], "hint": c["hint"], "text": c["text"], "style": c["style"]} for c in L.controls],
-               "plates": [{"x": x, "y": y, "w": w, "h": h, "title": t} for (x, y, w, h), t in zip(L.plates, L.titles)],
-               "labels": [{"x": x, "y": y, "w": w, "h": h, "text": t, "style": st} for (x, y, w, h, t, st) in L.labels],
+               "controls": [{k: c[k] for k in ("id", "kind", "x", "y", "w", "h", "hint", "text", "style", "page")} for c in L.controls],
+               "plates": [{"x": x, "y": y, "w": w, "h": h, "title": t, "page": pg} for (x, y, w, h), t, pg in zip(L.plates, L.titles, L.platePages)],
+               "labels": [{"x": x, "y": y, "w": w, "h": h, "text": t, "style": st, "page": pg} for (x, y, w, h, t, st, pg) in L.labels],
                "extras": [{"kind": k, "x": x, "y": y, "w": w, "h": h} for (k, x, y, w, h) in L.extras]},
               open(p(f"panel_{L.name}.json"), "w"), indent=1)
 

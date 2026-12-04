@@ -1,5 +1,5 @@
 {
- "width": 896,
+ "width": 640,
  "height": 256,
  "controls": [
   {
@@ -11,7 +11,8 @@
    "h": 22,
    "hint": "Program: camera 1",
    "text": "1",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.0",
@@ -22,7 +23,8 @@
    "h": 22,
    "hint": "Preview: camera 1",
    "text": "1",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.1",
@@ -33,7 +35,8 @@
    "h": 22,
    "hint": "Program: camera 2",
    "text": "2",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.1",
@@ -44,7 +47,8 @@
    "h": 22,
    "hint": "Preview: camera 2",
    "text": "2",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.2",
@@ -55,7 +59,8 @@
    "h": 22,
    "hint": "Program: camera 3",
    "text": "3",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.2",
@@ -66,7 +71,8 @@
    "h": 22,
    "hint": "Preview: camera 3",
    "text": "3",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.3",
@@ -77,7 +83,8 @@
    "h": 22,
    "hint": "Program: camera 4",
    "text": "4",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.3",
@@ -88,7 +95,8 @@
    "h": 22,
    "hint": "Preview: camera 4",
    "text": "4",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.4",
@@ -99,7 +107,8 @@
    "h": 22,
    "hint": "Program: camera 5",
    "text": "5",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.4",
@@ -110,7 +119,8 @@
    "h": 22,
    "hint": "Preview: camera 5",
    "text": "5",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.5",
@@ -121,7 +131,8 @@
    "h": 22,
    "hint": "Program: camera 6",
    "text": "6",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.5",
@@ -132,7 +143,8 @@
    "h": 22,
    "hint": "Preview: camera 6",
    "text": "6",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.6",
@@ -143,7 +155,8 @@
    "h": 22,
    "hint": "Program: camera 7",
    "text": "7",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.6",
@@ -154,7 +167,8 @@
    "h": 22,
    "hint": "Preview: camera 7",
    "text": "7",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.7",
@@ -165,7 +179,8 @@
    "h": 22,
    "hint": "Program: camera 8",
    "text": "8",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.7",
@@ -176,7 +191,8 @@
    "h": 22,
    "hint": "Preview: camera 8",
    "text": "8",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.8",
@@ -187,7 +203,8 @@
    "h": 22,
    "hint": "Program: camera 9",
    "text": "9",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.8",
@@ -198,7 +215,8 @@
    "h": 22,
    "hint": "Preview: camera 9",
    "text": "9",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.9",
@@ -209,7 +227,8 @@
    "h": 22,
    "hint": "Program: camera 10",
    "text": "10",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.9",
@@ -220,7 +239,8 @@
    "h": 22,
    "hint": "Preview: camera 10",
    "text": "10",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.10",
@@ -231,7 +251,8 @@
    "h": 22,
    "hint": "Program: camera 11",
    "text": "11",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.10",
@@ -242,7 +263,8 @@
    "h": 22,
    "hint": "Preview: camera 11",
    "text": "11",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.11",
@@ -253,7 +275,8 @@
    "h": 22,
    "hint": "Program: camera 12",
    "text": "12",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.11",
@@ -264,7 +287,8 @@
    "h": 22,
    "hint": "Preview: camera 12",
    "text": "12",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.12",
@@ -275,7 +299,8 @@
    "h": 22,
    "hint": "Program: camera 13",
    "text": "13",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.12",
@@ -286,7 +311,8 @@
    "h": 22,
    "hint": "Preview: camera 13",
    "text": "13",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.13",
@@ -297,7 +323,8 @@
    "h": 22,
    "hint": "Program: camera 14",
    "text": "14",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.13",
@@ -308,7 +335,8 @@
    "h": 22,
    "hint": "Preview: camera 14",
    "text": "14",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.14",
@@ -319,7 +347,8 @@
    "h": 22,
    "hint": "Program: camera 15",
    "text": "15",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.14",
@@ -330,7 +359,8 @@
    "h": 22,
    "hint": "Preview: camera 15",
    "text": "15",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.15",
@@ -341,7 +371,8 @@
    "h": 22,
    "hint": "Program: camera 16",
    "text": "16",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.15",
@@ -352,7 +383,8 @@
    "h": 22,
    "hint": "Preview: camera 16",
    "text": "16",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "pgm.16",
@@ -363,7 +395,8 @@
    "h": 22,
    "hint": "Program: black",
    "text": "BLK",
-   "style": "pgm"
+   "style": "pgm",
+   "page": -1
   },
   {
    "id": "pvw.16",
@@ -374,18 +407,20 @@
    "h": 22,
    "hint": "Preview: nothing",
    "text": "BLK",
-   "style": "pvw"
+   "style": "pvw",
+   "page": -1
   },
   {
    "id": "shift",
    "kind": "button",
-   "x": 590,
+   "x": 586,
    "y": 62,
-   "w": 52,
+   "w": 46,
    "h": 52,
    "hint": "SHIFT: the keys switch between cameras 1-16 and 17-32 (lit when program or preview is on the other page)",
    "text": "SHIFT",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "cut",
@@ -396,7 +431,8 @@
    "h": 42,
    "hint": "Cut: swap preview and program",
    "text": "CUT",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "auto",
@@ -407,7 +443,8 @@
    "h": 42,
    "hint": "Auto: mix preview onto program",
    "text": "AUTO",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "ftb",
@@ -418,447 +455,502 @@
    "h": 42,
    "hint": "Fade to black",
    "text": "FTB",
-   "style": "ftb"
+   "style": "ftb",
+   "page": -1
   },
   {
    "id": "rate.0",
    "kind": "button",
    "x": 14,
-   "y": 196,
+   "y": 192,
    "w": 33,
    "h": 24,
    "hint": "Auto mix length 0.5s",
    "text": "0.5s",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "rate.1",
    "kind": "button",
    "x": 50,
-   "y": 196,
+   "y": 192,
    "w": 33,
    "h": 24,
    "hint": "Auto mix length 1s",
    "text": "1s",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "rate.2",
    "kind": "button",
    "x": 86,
-   "y": 196,
+   "y": 192,
    "w": 33,
    "h": 24,
    "hint": "Auto mix length 2s",
    "text": "2s",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "rate.3",
    "kind": "button",
    "x": 122,
-   "y": 196,
+   "y": 192,
    "w": 33,
    "h": 24,
    "hint": "Auto mix length 3s",
    "text": "3s",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "gfx.page",
+   "kind": "button",
+   "x": 14,
+   "y": 222,
+   "w": 140,
+   "h": 23,
+   "hint": "Swap the module next to the T-bar between the on-air graphics and the cue list",
+   "text": "GRAPHICS / CUES",
+   "style": "sel",
+   "page": -1
+  },
+  {
+   "id": "tbar",
+   "kind": "fader",
+   "x": 184,
+   "y": 146,
+   "w": 16,
+   "h": 98,
+   "hint": "T-bar: hold the right button on the handle and move the crosshair (top = done)",
+   "text": "",
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "gfx.toggle.0",
    "kind": "button",
-   "x": 230,
+   "x": 288,
    "y": 150,
    "w": 30,
    "h": 21,
    "hint": "Lower 3Rd on/off",
    "text": "ON",
-   "style": "on"
+   "style": "on",
+   "page": 0
   },
   {
    "id": "gfx.color.0",
    "kind": "button",
-   "x": 264,
+   "x": 322,
    "y": 150,
    "w": 20,
    "h": 21,
    "hint": "Lower 3Rd colour",
    "text": "",
-   "style": "col"
+   "style": "col",
+   "page": 0
   },
   {
    "id": "gfx.text.0",
    "kind": "text",
-   "x": 288,
+   "x": 346,
    "y": 150,
-   "w": 54,
+   "w": 62,
    "h": 21,
    "hint": "Lower third: name (click to type)",
    "text": "NAME",
-   "style": "text"
+   "style": "text",
+   "page": 0
   },
   {
    "id": "gfx.text.1",
    "kind": "text",
-   "x": 346,
+   "x": 411,
    "y": 150,
-   "w": 52,
+   "w": 61,
    "h": 21,
    "hint": "Lower third: second line (click to type)",
    "text": "LINE 2",
-   "style": "text"
+   "style": "text",
+   "page": 0
   },
   {
    "id": "gfx.toggle.1",
    "kind": "button",
-   "x": 230,
+   "x": 288,
    "y": 174,
    "w": 30,
    "h": 21,
    "hint": "Logo on/off",
    "text": "ON",
-   "style": "on"
+   "style": "on",
+   "page": 0
   },
   {
    "id": "gfx.color.1",
    "kind": "button",
-   "x": 264,
+   "x": 322,
    "y": 174,
    "w": 20,
    "h": 21,
    "hint": "Logo colour",
    "text": "",
-   "style": "col"
+   "style": "col",
+   "page": 0
   },
   {
    "id": "gfx.text.2",
    "kind": "text",
-   "x": 288,
+   "x": 346,
    "y": 174,
-   "w": 110,
+   "w": 126,
    "h": 21,
    "hint": "Logo text (click to type)",
    "text": "TEXT",
-   "style": "text"
+   "style": "text",
+   "page": 0
   },
   {
    "id": "gfx.toggle.2",
    "kind": "button",
-   "x": 230,
+   "x": 288,
    "y": 198,
    "w": 30,
    "h": 21,
    "hint": "Title on/off",
    "text": "ON",
-   "style": "on"
+   "style": "on",
+   "page": 0
   },
   {
    "id": "gfx.color.2",
    "kind": "button",
-   "x": 264,
+   "x": 322,
    "y": 198,
    "w": 20,
    "h": 21,
    "hint": "Title colour",
    "text": "",
-   "style": "col"
+   "style": "col",
+   "page": 0
   },
   {
    "id": "gfx.text.3",
    "kind": "text",
-   "x": 288,
+   "x": 346,
    "y": 198,
-   "w": 110,
+   "w": 126,
    "h": 21,
    "hint": "Title text (click to type)",
    "text": "TEXT",
-   "style": "text"
+   "style": "text",
+   "page": 0
   },
   {
    "id": "gfx.toggle.3",
    "kind": "button",
-   "x": 230,
+   "x": 288,
    "y": 222,
    "w": 30,
    "h": 21,
    "hint": "Ticker on/off",
    "text": "ON",
-   "style": "on"
+   "style": "on",
+   "page": 0
   },
   {
    "id": "gfx.color.3",
    "kind": "button",
-   "x": 264,
+   "x": 322,
    "y": 222,
    "w": 20,
    "h": 21,
    "hint": "Ticker colour",
    "text": "",
-   "style": "col"
+   "style": "col",
+   "page": 0
   },
   {
    "id": "gfx.text.4",
    "kind": "text",
-   "x": 288,
+   "x": 346,
    "y": 222,
-   "w": 110,
+   "w": 126,
    "h": 21,
    "hint": "Ticker text (click to type)",
    "text": "TEXT",
-   "style": "text"
-  },
-  {
-   "id": "screen.0",
-   "kind": "button",
-   "x": 414,
-   "y": 222,
-   "w": 32,
-   "h": 24,
-   "hint": "Audience screens show the program",
-   "text": "PGM",
-   "style": "pgm"
-  },
-  {
-   "id": "screen.1",
-   "kind": "button",
-   "x": 450,
-   "y": 222,
-   "w": 32,
-   "h": 24,
-   "hint": "Audience screens show the preview camera",
-   "text": "PVW",
-   "style": "pvw"
-  },
-  {
-   "id": "screen.2",
-   "kind": "button",
-   "x": 486,
-   "y": 222,
-   "w": 32,
-   "h": 24,
-   "hint": "Audience screens show all cameras",
-   "text": "ALL",
-   "style": "src"
-  },
-  {
-   "id": "vol.down",
-   "kind": "button",
-   "x": 524,
-   "y": 222,
-   "w": 18,
-   "h": 24,
-   "hint": "Audience screen speakers quieter",
-   "text": "-",
-   "style": "trans"
-  },
-  {
-   "id": "vol.up",
-   "kind": "button",
-   "x": 544,
-   "y": 222,
-   "w": 18,
-   "h": 24,
-   "hint": "Audience screen speakers louder",
-   "text": "+",
-   "style": "trans"
+   "style": "text",
+   "page": 0
   },
   {
    "id": "cue.0",
    "kind": "button",
-   "x": 648,
+   "x": 230,
    "y": 146,
    "w": 54,
    "h": 19,
    "hint": "Select cue 1",
    "text": "CUE 1",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.1",
    "kind": "button",
-   "x": 706,
+   "x": 288,
    "y": 146,
    "w": 54,
    "h": 19,
    "hint": "Select cue 2",
    "text": "CUE 2",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.2",
    "kind": "button",
-   "x": 764,
+   "x": 346,
    "y": 146,
    "w": 54,
    "h": 19,
    "hint": "Select cue 3",
    "text": "CUE 3",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.3",
    "kind": "button",
-   "x": 648,
+   "x": 230,
    "y": 168,
    "w": 54,
    "h": 19,
    "hint": "Select cue 4",
    "text": "CUE 4",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.4",
    "kind": "button",
-   "x": 706,
+   "x": 288,
    "y": 168,
    "w": 54,
    "h": 19,
    "hint": "Select cue 5",
    "text": "CUE 5",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.5",
    "kind": "button",
-   "x": 764,
+   "x": 346,
    "y": 168,
    "w": 54,
    "h": 19,
    "hint": "Select cue 6",
    "text": "CUE 6",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.6",
    "kind": "button",
-   "x": 648,
+   "x": 230,
    "y": 190,
    "w": 54,
    "h": 19,
    "hint": "Select cue 7",
    "text": "CUE 7",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.7",
    "kind": "button",
-   "x": 706,
+   "x": 288,
    "y": 190,
    "w": 54,
    "h": 19,
    "hint": "Select cue 8",
    "text": "CUE 8",
-   "style": "sel"
+   "style": "sel",
+   "page": 1
   },
   {
    "id": "cue.prev",
    "kind": "button",
-   "x": 648,
+   "x": 230,
    "y": 216,
    "w": 54,
-   "h": 24,
+   "h": 27,
    "hint": "Select the previous cue",
    "text": "PREV",
-   "style": "trans"
+   "style": "trans",
+   "page": 1
   },
   {
    "id": "cue.next",
    "kind": "button",
-   "x": 706,
+   "x": 288,
    "y": 216,
    "w": 54,
-   "h": 24,
+   "h": 27,
    "hint": "Select the next cue",
    "text": "NEXT",
-   "style": "trans"
+   "style": "trans",
+   "page": 1
   },
   {
    "id": "cue.store",
    "kind": "button",
-   "x": 764,
+   "x": 346,
    "y": 216,
    "w": 56,
-   "h": 24,
+   "h": 27,
    "hint": "Store the current graphics texts in the selected cue",
    "text": "STORE",
-   "style": "store"
+   "style": "store",
+   "page": 1
   },
   {
    "id": "cue.go",
    "kind": "button",
-   "x": 826,
+   "x": 406,
    "y": 146,
-   "w": 56,
-   "h": 62,
+   "w": 66,
+   "h": 63,
    "hint": "GO: take the selected cue on air (lower third, ticker), then step to the next",
    "text": "GO",
-   "style": "pvw"
+   "style": "pvw",
+   "page": 1
   },
   {
    "id": "cue.clear",
    "kind": "button",
-   "x": 826,
+   "x": 406,
    "y": 216,
-   "w": 56,
-   "h": 24,
+   "w": 66,
+   "h": 27,
    "hint": "Clear: all graphics off",
    "text": "CLEAR",
-   "style": "ftb"
+   "style": "ftb",
+   "page": 1
   },
   {
-   "id": "tbar",
-   "kind": "fader",
+   "id": "screen.0",
+   "kind": "button",
+   "x": 484,
+   "y": 222,
+   "w": 32,
+   "h": 24,
+   "hint": "Audience screens show the program",
+   "text": "PGM",
+   "style": "pgm",
+   "page": -1
+  },
+  {
+   "id": "screen.1",
+   "kind": "button",
+   "x": 520,
+   "y": 222,
+   "w": 32,
+   "h": 24,
+   "hint": "Audience screens show the preview camera",
+   "text": "PVW",
+   "style": "pvw",
+   "page": -1
+  },
+  {
+   "id": "screen.2",
+   "kind": "button",
+   "x": 556,
+   "y": 222,
+   "w": 32,
+   "h": 24,
+   "hint": "Audience screens show all cameras",
+   "text": "ALL",
+   "style": "src",
+   "page": -1
+  },
+  {
+   "id": "vol.down",
+   "kind": "button",
    "x": 594,
-   "y": 146,
-   "w": 16,
-   "h": 98,
-   "hint": "T-bar: mix preview onto program (top = done)",
-   "text": "",
-   "style": "trans"
+   "y": 222,
+   "w": 18,
+   "h": 24,
+   "hint": "Audience screen speakers quieter",
+   "text": "-",
+   "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "vol.up",
+   "kind": "button",
+   "x": 614,
+   "y": 222,
+   "w": 18,
+   "h": 24,
+   "hint": "Audience screen speakers louder",
+   "text": "+",
+   "style": "trans",
+   "page": -1
   }
  ],
  "plates": [
   {
    "x": 8,
    "y": 50,
-   "w": 880,
+   "w": 628,
    "h": 72,
-   "title": "SOURCE BUSES"
+   "title": "SOURCE BUSES",
+   "page": -1
   },
   {
    "x": 8,
    "y": 128,
    "w": 152,
    "h": 122,
-   "title": "TRANSITION"
+   "title": "TRANSITION",
+   "page": -1
   },
   {
-   "x": 166,
+   "x": 164,
    "y": 128,
-   "w": 236,
+   "w": 56,
    "h": 122,
-   "title": "ON-AIR GRAPHICS"
+   "title": "T-BAR",
+   "page": -1
   },
   {
-   "x": 408,
+   "x": 224,
    "y": 128,
-   "w": 158,
+   "w": 252,
    "h": 122,
-   "title": "MONITORING"
+   "title": "ON-AIR GRAPHICS",
+   "page": 0
   },
   {
-   "x": 572,
+   "x": 224,
    "y": 128,
-   "w": 60,
+   "w": 252,
    "h": 122,
-   "title": "T-BAR"
+   "title": "CUE LIST (ON-AIR GRAPHICS)",
+   "page": 1
   },
   {
-   "x": 640,
+   "x": 480,
    "y": 128,
-   "w": 248,
+   "w": 156,
    "h": 122,
-   "title": "CUE LIST (ON-AIR GRAPHICS)"
+   "title": "MONITORING",
+   "page": -1
   }
  ],
  "labels": [
@@ -868,7 +960,8 @@
    "w": 36,
    "h": 18,
    "text": "PGM",
-   "style": "plate"
+   "style": "plate",
+   "page": -1
   },
   {
    "x": 12,
@@ -876,70 +969,76 @@
    "w": 36,
    "h": 18,
    "text": "PVW",
-   "style": "plate"
+   "style": "plate",
+   "page": -1
   },
   {
-   "x": 170,
+   "x": 228,
    "y": 151,
    "w": 58,
    "h": 20,
    "text": "LOWER 3RD",
-   "style": "plate"
+   "style": "plate",
+   "page": 0
   },
   {
-   "x": 170,
+   "x": 228,
    "y": 175,
    "w": 58,
    "h": 20,
    "text": "LOGO",
-   "style": "plate"
+   "style": "plate",
+   "page": 0
   },
   {
-   "x": 170,
+   "x": 228,
    "y": 199,
    "w": 58,
    "h": 20,
    "text": "TITLE",
-   "style": "plate"
+   "style": "plate",
+   "page": 0
   },
   {
-   "x": 170,
+   "x": 228,
    "y": 223,
    "w": 58,
    "h": 20,
    "text": "TICKER",
-   "style": "plate"
+   "style": "plate",
+   "page": 0
   },
   {
-   "x": 414,
+   "x": 484,
    "y": 210,
-   "w": 146,
+   "w": 148,
    "h": 10,
    "text": "AUDIENCE SCREENS",
-   "style": "title"
+   "style": "title",
+   "page": -1
   }
  ],
  "extras": [
   {
    "kind": "onair",
-   "x": 414,
+   "x": 484,
    "y": 148,
-   "w": 146,
+   "w": 64,
+   "h": 24
+  },
+  {
+   "kind": "timer",
+   "x": 552,
+   "y": 148,
+   "w": 80,
    "h": 24
   },
   {
    "kind": "lcd",
-   "x": 414,
+   "x": 484,
    "y": 176,
-   "w": 146,
+   "w": 148,
    "h": 30
-  },
-  {
-   "kind": "timer",
-   "x": 650,
-   "y": 64,
-   "w": 226,
-   "h": 46
   }
  ]
 }

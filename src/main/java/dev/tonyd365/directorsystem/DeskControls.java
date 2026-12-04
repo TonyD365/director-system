@@ -18,7 +18,7 @@ public final class DeskControls {
             case "cut" -> d.cut();
             case "auto" -> d.auto();
             case "ftb" -> d.fadeToBlack();
-            case "tbar" -> d.setTbar((float) along(c, p));
+            case "tbar" -> { }   // dragged by its handle (client/TBar): a click elsewhere on the slot does nothing
             case "rate" -> d.setMixLength(Integer.parseInt(id[1]));
             case "screen" -> d.setScreenSource(Integer.parseInt(id[1]));
             case "vol" -> d.setSpeakerLevel(d.speakerLevel + (id[1].equals("up") ? 0.1F : -0.1F));
@@ -33,7 +33,9 @@ public final class DeskControls {
                 }
             }
             case "gfx" -> {
-                if (id[1].equals("toggle")) {
+                if (id[1].equals("page")) {
+                    d.toggleGfxPage();
+                } else if (id[1].equals("toggle")) {
                     d.toggleGfx(Integer.parseInt(id[2]));
                 } else if (id[1].equals("color")) {
                     d.cycleColor(Integer.parseInt(id[2]));
@@ -43,16 +45,12 @@ public final class DeskControls {
         }
     }
 
-    /** The right button is held on the T-bar: it follows the crosshair like a dragged knob. */
     public static void hold(DeskBlockEntity d, Panel.Control c, Panel.Pt p) {
-        if (c.id().equals("tbar")) {
-            press(d, c, p);
-        }
     }
 
     public static boolean scroll(DeskBlockEntity d, Panel.Control c, int dir) {
         if (c.id().equals("tbar")) {
-            d.setTbar(Math.max(0, Math.min(1, d.tbar + dir * 0.1F)));
+            d.notch(dir);
             return true;
         }
         return false;
@@ -68,7 +66,7 @@ public final class DeskControls {
             case "rate" -> "now " + d.mixLen / 20F + " s";
             case "vol" -> "now " + Math.round(d.speakerLevel * 100) + "%";
             case "screen" -> "now " + new String[] {"program", "preview camera", "all cameras"}[Math.max(0, Math.min(2, d.screenSrc))];
-            case "gfx" -> id[1].equals("text") ? "\"" + d.text[Integer.parseInt(id[2])] + "\"" : id[1].equals("toggle") ? (d.gfxOn[Integer.parseInt(id[2])] ? "on air" : "off") : "";
+            case "gfx" -> id[1].equals("page") ? "showing: " + (d.gfxPage == 0 ? "graphics" : "cue list") : id[1].equals("text") ? "\"" + d.text[Integer.parseInt(id[2])] + "\"" : id[1].equals("toggle") ? (d.gfxOn[Integer.parseInt(id[2])] ? "on air" : "off") : "";
             case "cue" -> id[1].equals("go") ? "next: cue " + (d.cueSel + 1) : id[1].equals("store") || id[1].equals("prev") || id[1].equals("next") || id[1].equals("clear") ? "selected: cue " + (d.cueSel + 1)
                     : "\"" + String.join(" / ", d.cues[Integer.parseInt(id[1])]) + "\"";
             default -> "";

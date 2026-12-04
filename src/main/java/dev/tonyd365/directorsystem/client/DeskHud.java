@@ -41,9 +41,23 @@ public final class DeskHud {
         if (hover != null && mc.options.keyUse.isDown() && watch == 0) {
             watch = 30;
         }
+        BlockPos barMain = null;
+        Panel.Control barHover = null;
+        double barV = 0;
         hoverMain = null;
         hover = null;
         hoverEntity = null;
+        if (mc.level != null && mc.screen == null && mc.hitResult instanceof BlockHitResult bar && bar.getDirection() == Direction.UP) {
+            var s = mc.level.getBlockState(bar.getBlockPos());
+            BlockPos m = s.getBlock() instanceof ConsoleBlock ? bar.getBlockPos() : s.getBlock() instanceof ConsolePartBlock pb ? pb.mainPos(bar.getBlockPos(), s) : null;
+            if (m != null && mc.level.getBlockState(m).getBlock() instanceof ConsoleBlock cb && cb.panel == Panel.DESK && mc.level.getBlockEntity(m) instanceof ConsoleEntity ce) {
+                var at = cb.panel.local(m, mc.level.getBlockState(m).getValue(ConsoleBlock.FACING), bar.getLocation());
+                barMain = m;
+                barHover = cb.panel.at(at.u(), at.v(), ce.panelPage());
+                barV = at.v();
+            }
+        }
+        TBar.tick(mc, barMain, barHover, barV);
         if (mc.level == null || mc.screen != null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != BlockHitResult.Type.BLOCK || hit.getDirection() != Direction.UP) {
             return;
         }
@@ -53,7 +67,7 @@ public final class DeskHud {
             return;
         }
         Panel.Pt p = ce.panel().local(main, mc.level.getBlockState(main).getValue(ConsoleBlock.FACING), hit.getLocation());
-        hover = ce.panel().at(p.u(), p.v());
+        hover = ce.panel().at(p.u(), p.v(), ce.panelPage());
         hoverEntity = hover == null ? null : ce;
         hoverMain = hover == null ? null : main;
         // holding the right button on the joystick or a fader: one update per tick, so it follows at once

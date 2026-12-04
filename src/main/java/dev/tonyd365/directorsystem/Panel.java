@@ -15,7 +15,12 @@ import java.util.List;
  * A console is {@code cols} blocks wide and {@code rows} deep; its main block is in the back row at column {@code mainCol}.
  */
 public final class Panel {
-    public record Control(String id, String kind, double x, double y, double w, double h, String hint, String text, String style) {
+    public record Control(String id, String kind, double x, double y, double w, double h, String hint, String text, String style, int page) {
+        /** Whether this control is on the panel while page {@code p} shows (-1: on every page). */
+        public boolean on(int p) {
+            return page < 0 || page == p;
+        }
+
         public boolean contains(double u, double v) {
             return u >= x && u < x + w && v >= y && v < y + h;
         }
@@ -25,18 +30,18 @@ public final class Panel {
     }
 
     /** A raised module plate that groups controls, with its title. */
-    public record Plate(double x, double y, double w, double h, String title) {
+    public record Plate(double x, double y, double w, double h, String title, int page) {
     }
 
     /** A printed label on the deck. */
-    public record Label(double x, double y, double w, double h, String text, String style) {
+    public record Label(double x, double y, double w, double h, String text, String style, int page) {
     }
 
     private record File(int width, int height, List<Control> controls, List<Plate> plates, List<Label> labels, List<Extra> extras) {
     }
 
     public static final int PX = 128;
-    public static final Panel DESK = new Panel("desk", 7, 2, 3, true);
+    public static final Panel DESK = new Panel("desk", 5, 2, 2, true);
     public static final Panel CCU = new Panel("ccu", 4, 2, 1, false);
 
     public final String name;
@@ -103,9 +108,10 @@ public final class Panel {
         return new Pt((along + mainCol + 0.5) * PX, (deep + 0.5) * PX);
     }
 
-    public Control at(double u, double v) {
+    /** The control at these panel coordinates, on the page that shows. */
+    public Control at(double u, double v, int page) {
         for (Control c : controls) {
-            if (c.contains(u, v)) {
+            if (c.on(page) && c.contains(u, v)) {
                 return c;
             }
         }

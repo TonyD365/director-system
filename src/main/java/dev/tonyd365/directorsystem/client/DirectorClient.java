@@ -48,6 +48,15 @@ public class DirectorClient implements ClientModInitializer {
             }
             client.execute(() -> RemoteClient.forget(client, chunks));
         });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.DeskNet.BAR, (client, handler, buf, sender) -> {
+            var pos = buf.readBlockPos();
+            float v = buf.readFloat();
+            client.execute(() -> {
+                if (client.level != null && client.level.getBlockEntity(pos) instanceof DeskBlockEntity d) {
+                    d.tbar = v;
+                }
+            });
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.DeskNet.RIGS, (client, handler, buf, sender) -> {
             var pos = buf.readBlockPos();
             int n = buf.readVarInt();

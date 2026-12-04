@@ -43,12 +43,15 @@ final class ConsoleGfx {
      * @param lit the colour (rgb) a control is lit in, or -1 when it is not lit; lit keys are drawn lower, as if pressed
      */
     static void base(PanelDraw g, Panel panel, ToIntFunction<Panel.Control> lit) {
-        base(g, panel, lit, Panel.Control::text);
+        base(g, panel, lit, Panel.Control::text, 0);
     }
 
     /** As above, with the text on each key given by {@code label} (the numbers on the keys change with the SHIFT page). */
-    static void base(PanelDraw g, Panel panel, ToIntFunction<Panel.Control> lit, java.util.function.Function<Panel.Control, String> label) {
+    static void base(PanelDraw g, Panel panel, ToIntFunction<Panel.Control> lit, java.util.function.Function<Panel.Control, String> label, int page) {
         for (Panel.Plate p : panel.plates()) {
+            if (p.page() >= 0 && p.page() != page) {
+                continue;
+            }
             g.box(p.x(), p.y(), p.w(), p.h(), KEY_Y, PLATE_H, 0x2D3039);
             g.box(p.x(), p.y(), p.w(), 1.5, KEY_Y + PLATE_H, 0.25, 0x555965);
             if (!p.title().isEmpty()) {
@@ -56,10 +59,16 @@ final class ConsoleGfx {
             }
         }
         for (Panel.Label l : panel.labels()) {
+            if (l.page() >= 0 && l.page() != page) {
+                continue;
+            }
             double s = Math.min(1.0, (l.w() - 2) / Math.max(1, PanelDraw.width(l.text(), 1)));
             g.text(l.text(), l.x() + (l.w() - PanelDraw.width(l.text(), s)) / 2, l.y() + (l.h() - 9 * s) / 2, KEY_Y + PLATE_H, s, 0xFFB0B6C4);
         }
         for (Panel.Control c : panel.controls()) {
+            if (!c.on(page)) {
+                continue;
+            }
             switch (c.kind()) {
                 case "button", "text" -> {
                     int on = lit.applyAsInt(c);
