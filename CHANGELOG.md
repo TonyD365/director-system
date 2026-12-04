@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.3 (2026-12-04)
 
 - **Smaller director desk**: 5 x 2 blocks instead of 7 x 2, with every key at least as large as before. The module next to the T-bar has two pages, on-air graphics and the cue list (the PAGE key under the transition keys); the cue list is also on the monitor under the camera tiles. A desk placed by an older version keeps its main block and everything it knows; its two outer columns are taken away when it loads (nothing drops).
 - **Smooth T-bar**: hold the right button on the handle and drag it with the crosshair (clicking elsewhere on the slot no longer jumps); your own drag is drawn at your frame rate, others' drags and AUTO are drawn between the ticks, including the mix on the screens. The wheel moves 2 % a notch, faster when spun. At the top the pictures swap when you let go there or hold it for a moment.
