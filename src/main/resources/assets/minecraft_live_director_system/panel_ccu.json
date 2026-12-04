@@ -11,7 +11,8 @@
    "h": 22,
    "hint": "Control camera 1 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "1",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.1",
@@ -22,7 +23,8 @@
    "h": 22,
    "hint": "Control camera 2 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "2",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.2",
@@ -33,7 +35,8 @@
    "h": 22,
    "hint": "Control camera 3 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "3",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.3",
@@ -44,7 +47,8 @@
    "h": 22,
    "hint": "Control camera 4 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "4",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.4",
@@ -55,7 +59,8 @@
    "h": 22,
    "hint": "Control camera 5 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "5",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.5",
@@ -66,7 +71,8 @@
    "h": 22,
    "hint": "Control camera 6 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "6",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.6",
@@ -77,7 +83,8 @@
    "h": 22,
    "hint": "Control camera 7 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "7",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.7",
@@ -88,7 +95,8 @@
    "h": 22,
    "hint": "Control camera 8 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "8",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.8",
@@ -99,7 +107,8 @@
    "h": 22,
    "hint": "Control camera 9 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "9",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.9",
@@ -110,7 +119,8 @@
    "h": 22,
    "hint": "Control camera 10 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "10",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.10",
@@ -121,7 +131,8 @@
    "h": 22,
    "hint": "Control camera 11 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "11",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.11",
@@ -132,7 +143,8 @@
    "h": 22,
    "hint": "Control camera 12 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "12",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.12",
@@ -143,7 +155,8 @@
    "h": 22,
    "hint": "Control camera 13 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "13",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.13",
@@ -154,7 +167,8 @@
    "h": 22,
    "hint": "Control camera 14 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "14",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.14",
@@ -165,7 +179,8 @@
    "h": 22,
    "hint": "Control camera 15 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "15",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.15",
@@ -176,7 +191,8 @@
    "h": 22,
    "hint": "Control camera 16 (of the page showing: SHIFT swaps 1-16 / 17-32)",
    "text": "16",
-   "style": "sel"
+   "style": "sel",
+   "page": -1
   },
   {
    "id": "sel.shift",
@@ -187,7 +203,8 @@
    "h": 48,
    "hint": "SHIFT: cameras 1-16 / 17-32 (lit when the selected camera is on the other page)",
    "text": "SHIFT",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "stick",
@@ -198,7 +215,8 @@
    "h": 74,
    "hint": "Pan / tilt: hold the right button towards a side, scroll to zoom",
    "text": "",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "zoom",
@@ -209,7 +227,8 @@
    "h": 66,
    "hint": "Zoom (top = in)",
    "text": "",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "track",
@@ -220,7 +239,8 @@
    "h": 66,
    "hint": "Track position (slider) or boom lift (jib); top = far",
    "text": "",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "speed.0",
@@ -231,7 +251,8 @@
    "h": 18,
    "hint": "Preset move speed: slow",
    "text": "SLOW",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "speed.1",
@@ -242,7 +263,8 @@
    "h": 18,
    "hint": "Preset move speed: med",
    "text": "MED",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "speed.2",
@@ -253,7 +275,8 @@
    "h": 18,
    "hint": "Preset move speed: fast",
    "text": "FAST",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "preset.0",
@@ -264,7 +287,8 @@
    "h": 20,
    "hint": "Preset 1: recall (or store when STORE is armed)",
    "text": "P1",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.1",
@@ -275,7 +299,8 @@
    "h": 20,
    "hint": "Preset 2: recall (or store when STORE is armed)",
    "text": "P2",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.2",
@@ -286,7 +311,8 @@
    "h": 20,
    "hint": "Preset 3: recall (or store when STORE is armed)",
    "text": "P3",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.3",
@@ -297,7 +323,8 @@
    "h": 20,
    "hint": "Preset 4: recall (or store when STORE is armed)",
    "text": "P4",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.4",
@@ -308,7 +335,8 @@
    "h": 20,
    "hint": "Preset 5: recall (or store when STORE is armed)",
    "text": "P5",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.5",
@@ -319,7 +347,8 @@
    "h": 20,
    "hint": "Preset 6: recall (or store when STORE is armed)",
    "text": "P6",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.6",
@@ -330,7 +359,8 @@
    "h": 20,
    "hint": "Preset 7: recall (or store when STORE is armed)",
    "text": "P7",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "preset.7",
@@ -341,7 +371,8 @@
    "h": 20,
    "hint": "Preset 8: recall (or store when STORE is armed)",
    "text": "P8",
-   "style": "preset"
+   "style": "preset",
+   "page": -1
   },
   {
    "id": "store",
@@ -352,7 +383,8 @@
    "h": 12,
    "hint": "Arm STORE, then press a preset to save this camera's position",
    "text": "STORE",
-   "style": "store"
+   "style": "store",
+   "page": -1
   },
   {
    "id": "home",
@@ -363,7 +395,8 @@
    "h": 12,
    "hint": "Send this camera to its centre position",
    "text": "HOME",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   },
   {
    "id": "mic.builtin",
@@ -374,7 +407,8 @@
    "h": 28,
    "hint": "Built-in microphone of this camera on / off (the slider has none)",
    "text": "BUILT-IN MIC",
-   "style": "on"
+   "style": "on",
+   "page": -1
   },
   {
    "id": "mic.ext",
@@ -385,7 +419,8 @@
    "h": 28,
    "hint": "External microphones bound to this camera on / off",
    "text": "EXT MICS",
-   "style": "on"
+   "style": "on",
+   "page": -1
   },
   {
    "id": "mic.level",
@@ -396,7 +431,8 @@
    "h": 52,
    "hint": "Microphone level of this camera (top = loud)",
    "text": "",
-   "style": "trans"
+   "style": "trans",
+   "page": -1
   }
  ],
  "plates": [
@@ -405,42 +441,48 @@
    "y": 30,
    "w": 496,
    "h": 52,
-   "title": "CAMERA CONTROL UNIT"
+   "title": "CAMERA CONTROL UNIT",
+   "page": -1
   },
   {
    "x": 8,
    "y": 90,
    "w": 368,
    "h": 64,
-   "title": "CAMERA SELECT"
+   "title": "CAMERA SELECT",
+   "page": -1
   },
   {
    "x": 8,
    "y": 160,
    "w": 150,
    "h": 92,
-   "title": "PAN / TILT"
+   "title": "PAN / TILT",
+   "page": -1
   },
   {
    "x": 164,
    "y": 160,
    "w": 70,
    "h": 92,
-   "title": ""
+   "title": "",
+   "page": -1
   },
   {
    "x": 240,
    "y": 160,
    "w": 136,
    "h": 92,
-   "title": "PRESETS"
+   "title": "PRESETS",
+   "page": -1
   },
   {
    "x": 384,
    "y": 90,
    "w": 120,
    "h": 162,
-   "title": "AUDIO"
+   "title": "AUDIO",
+   "page": -1
   }
  ],
  "labels": [
@@ -450,7 +492,8 @@
    "w": 24,
    "h": 9,
    "text": "ZOOM",
-   "style": "title"
+   "style": "title",
+   "page": -1
   },
   {
    "x": 204,
@@ -458,7 +501,8 @@
    "w": 26,
    "h": 9,
    "text": "TRACK",
-   "style": "title"
+   "style": "title",
+   "page": -1
   },
   {
    "x": 392,
@@ -466,7 +510,8 @@
    "w": 40,
    "h": 10,
    "text": "LEVEL",
-   "style": "title"
+   "style": "title",
+   "page": -1
   }
  ],
  "extras": [

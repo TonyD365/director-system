@@ -49,6 +49,15 @@ final class SelfTest {
     static void register() {
         if (Boolean.getBoolean("directorsystem.selftest")) {
             ClientTickEvents.END_CLIENT_TICK.register(SelfTest::tick);
+            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(ctx -> {
+                var mc = Minecraft.getInstance();
+                if (frameDesk != null && !Feeds.drawing && mc.level != null && mc.level.getBlockEntity(frameDesk) instanceof DeskBlockEntity d) {
+                    float v = TBar.blend(d, mc.getFrameTime());
+                    if (v > 0 && v < 1) {
+                        FRAMES.add(v);
+                    }
+                }
+            });
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
                 if (tracing && craneBe != null) {
                     TRACE.add(new float[] {craneBe.armYaw, craneBe.armPitch});
@@ -246,6 +255,8 @@ final class SelfTest {
                 expect(level, "PGM 16 (the sixteenth camera, a jib)", 1, 15);
                 desk(level, "rate.2");
                 check("auto mix length key (2 s)", desk(level).mixLen == 40);
+                desk(level, "gfx.page");
+                check("desk page key: the module next to the T-bar shows the cue list", desk(level).gfxPage == 1);
                 desk(level, "cue.1");
                 check("cue list: select cue 2", desk(level).cueSel == 1);
                 desk(level, "cue.go");
@@ -256,6 +267,8 @@ final class SelfTest {
                 check("cue list: STORE keeps the texts in the selected cue", dk.cues[2][0].equals("New Name"));
                 desk(level, "cue.clear");
                 check("cue list: CLEAR takes all graphics off", !dk.gfxOn[0] && !dk.gfxOn[3] && dk.cueOn == -1);
+                desk(level, "gfx.page");
+                check("desk page key: back to the graphics", dk.gfxPage == 0);
                 check("on-air clock runs while the program is live", dk.airSince >= 0);
                 desk(level, "screen.2");
                 check("audience screens show all cameras", desk(level).screenSrc == 2);
@@ -307,11 +320,15 @@ final class SelfTest {
                 var d = desk(level);
                 desk(level, "pgm.8");
                 desk(level, "pvw.7");
-                desk(level, "tbar");
-                click(level, Panel.DESK, main, "tbar", 0.5, 0.9);
+                var who = java.util.UUID.randomUUID();
+                click(level, Panel.DESK, main, "tbar", 0.5, 0.5);
+                check("T-bar: a click on the slot does not make it jump (tbar " + d.tbar + ")", d.tbar == 0);
+                d.drag(who, 0.1F, true);
                 check("T-bar: pushed part way mixes both cameras on air (tbar " + d.tbar + ")", d.tbar > 0 && d.tbar < 0.3F && d.tallyOf(7) == Tally.PGM && d.tallyOf(8) == Tally.PGM);
-                click(level, Panel.DESK, main, "tbar", 0.5, 0.0);
-                check("T-bar: pushed to the end swaps program and preview", d.pgm == 7 && d.pvw == 8 && d.tbar == 0);
+                d.drag(who, 1F, true);
+                boolean notYet = d.tbar == 1F && d.pgm == 8;
+                d.drag(who, 1F, false);
+                check("T-bar: at the end it swaps program and preview once, on letting go (not on the first tick there " + notYet + ")", notYet && d.pgm == 7 && d.pvw == 8 && d.tbar == 0);
                 expect(level, "after T-bar", 8, 7);
                 for (int i = 0; i < 4; i++) {
                     desk(level, "gfx.toggle." + i);
@@ -478,6 +495,7 @@ final class SelfTest {
             case 570 -> new Thread(() -> {
                 try {
                     slotTests(mc, server, level);
+                    barTests(mc, server, level);
                     remoteTests(mc, server, level);
                     craneTests(mc, server, level);
                 } catch (Throwable t) {
@@ -744,6 +762,96 @@ final class SelfTest {
             for (var p : new BlockPos[] {far, tooFar}) {
                 d.unpair(p);
             }
+            level.removeBlock(dp, false);
+            return null;
+        });
+    }
+
+    // ---- the T-bar: dragged smoothly, AUTO drawn every frame ----
+
+    private static final java.util.List<Float> FRAMES = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    private static volatile BlockPos frameDesk;
+
+    private static void barTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level) throws Exception {
+        BlockPos dp = new BlockPos(-44, y, 66);
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        var d = onServer(server, () -> {
+            place(level, DirectorSystem.DESK, dp, Direction.SOUTH);
+            ((ConsoleBlock) DirectorSystem.DESK).setPlacedBy(level, dp, DirectorSystem.DESK.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH), null, ItemStack.EMPTY);
+            var desk = (DeskBlockEntity) level.getBlockEntity(dp);
+            for (int i = 0; i < 2; i++) {
+                BlockPos cp = new BlockPos(-46 + 4 * i, y, 60);
+                level.setBlockAndUpdate(cp, DirectorSystem.CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+                desk.togglePair(cp);
+            }
+            desk.setPgm(0);
+            desk.setPvw(1);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, -43.5, y + 1.6, 70.5, 180F, 35F);
+            return desk;
+        });
+        ticks(15);
+        check("desk 5 x 2: parts two blocks to each side, nothing three blocks out", onServer(server, () -> level.getBlockState(dp.east(2)).is(DirectorSystem.DESK_PART)
+                && level.getBlockState(dp.west(2).south()).is(DirectorSystem.DESK_PART) && level.getBlockState(dp.east(3)).isAir() && level.getBlockState(dp.west(3)).isAir()));
+        // a drag in twenty small steps
+        var cli = new java.util.concurrent.CompletableFuture<DeskBlockEntity>();
+        mc.execute(() -> {
+            var c = (DeskBlockEntity) mc.level.getBlockEntity(dp);
+            TBar.scripted = 0.001F;
+            TBar.start(c);
+            cli.complete(c);
+        });
+        cli.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        java.util.List<Float> seen = new java.util.ArrayList<>();
+        boolean back = false;
+        for (int i = 1; i <= 20; i++) {
+            TBar.scripted = i * 0.045F;
+            ticks(3);
+            float v = onServer(server, () -> d.tbar);
+            back |= !seen.isEmpty() && v < seen.get(seen.size() - 1) - 1e-4;
+            if (seen.isEmpty() || v != seen.get(seen.size() - 1)) {
+                seen.add(v);
+            }
+        }
+        check("T-bar: a drag in 20 small steps gives 20 positions on the server, never back (" + seen.size() + ")", seen.size() == 20 && !back);
+        int before = onServer(server, () -> d.pgm);
+        TBar.scripted = 1F;
+        ticks(1);
+        mc.execute(TBar::stop);
+        ticks(8);
+        var after = onServer(server, () -> new int[] {d.pgm, d.pvw});
+        check("T-bar: let go at the end, the pictures trade places once (program " + before + " -> " + after[0] + ", bar " + d.tbar + ")", before == 0 && after[0] == 1 && after[1] == 0 && d.tbar == 0);
+        float n0 = onServer(server, () -> {
+            d.notch(1);
+            return d.tbar;
+        });
+        check("T-bar: one notch of the wheel is 2 % (" + n0 + ")", Math.abs(n0 - 0.02F) < 1e-4);
+        // AUTO is drawn every frame
+        onServer(server, () -> {
+            d.setTbar(0);
+            d.setMixLength(3);
+            return null;
+        });
+        ticks(5);
+        FRAMES.clear();
+        frameDesk = dp;
+        onServer(server, () -> {
+            d.auto();
+            return null;
+        });
+        ticks(30);
+        frameDesk = null;
+        var f = new java.util.ArrayList<>(FRAMES);
+        int run = 1, longest = 1;
+        for (int i = 1; i < f.size(); i++) {
+            run = f.get(i).floatValue() == f.get(i - 1).floatValue() ? run + 1 : 1;
+            longest = Math.max(longest, run);
+        }
+        long distinct = f.stream().distinct().count();
+        check("AUTO: the mix drawn on the client moves every frame (" + f.size() + " frames of the mix, " + distinct + " different, longest standstill " + longest + " frames)", f.size() > 30 && longest <= 2 && distinct > 30);
+        ticks(60);
+        onServer(server, () -> {
             level.removeBlock(dp, false);
             return null;
         });

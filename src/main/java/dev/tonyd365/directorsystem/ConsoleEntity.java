@@ -4,6 +4,11 @@ package dev.tonyd365.directorsystem;
 public interface ConsoleEntity {
     Panel panel();
 
+    /** Which page of the panel shows (controls on other pages are not there). */
+    default int panelPage() {
+        return 0;
+    }
+
     /** A right-click on a control (server side). */
     void press(Panel.Control c, Panel.Pt p);
 

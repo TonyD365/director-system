@@ -25,6 +25,8 @@ public class ConsolePartBlock extends Block {
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 14);
     private static final VoxelShape DECK = Block.box(0, 0, 0, 16, 10, 16), TALL = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 24, 3)), COLLISION = Shapes.or(DECK, Block.box(0, 10, 0.5, 16, 32, 3));
     private final Panel panel;
+    /** True while an old desk is being narrowed: removing its outer parts must not take the desk with them. */
+    static boolean narrowing;
 
     public ConsolePartBlock(Properties properties, Panel panel) {
         super(properties);
@@ -70,7 +72,7 @@ public class ConsolePartBlock extends Block {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+        if (!narrowing && !state.is(newState.getBlock()) && !level.isClientSide) {
             BlockPos main = mainPos(pos, state);
             if (level.getBlockState(main).getBlock() instanceof ConsoleBlock) {
                 level.destroyBlock(main, true);

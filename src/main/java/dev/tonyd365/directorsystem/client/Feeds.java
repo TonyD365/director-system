@@ -314,7 +314,7 @@ public final class Feeds {
                 if (d.pgm >= 0) {
                     want(feed(f.desk, d.pgm, f.tier), f.apparentNow, f.hq ? httpFps() : 15);
                 }
-                if (d.pvw >= 0 && d.blend() > 0) {
+                if (d.pvw >= 0 && TBar.blend(d, 0) > 0) {
                     want(feed(f.desk, d.pvw, f.tier), f.apparentNow, f.hq ? httpFps() : 15);
                 }
             }
@@ -362,7 +362,8 @@ public final class Feeds {
         }
         for (Feed f : list) {
             if (f.slot < 0 && ns - f.wantedNs <= WANT_NS && ((ns - f.renderedNs) / 1e9 * rate(level, f) >= 1
-                    || f.slot == -1 && f.tier == 1 && pick != null && pick.tier == 1 && pick.desk.equals(f.desk))) { // the HTTP program follows its camera
+                    || f.slot == -1 && f.tier == 1 && pick != null && pick.tier == 1 && pick.desk.equals(f.desk)
+                    || f.slot == -1 && mixing(level, f))) { // the HTTP program follows its camera
                 long tc = System.nanoTime();
                 if (f.slot == -1) {
                     compose(mc, f);
@@ -387,6 +388,11 @@ public final class Feeds {
                 }
             }
         }
+    }
+
+    /** A mix is running on this feed's desk: its program picture is composed every frame, so the mix is smooth. */
+    private static boolean mixing(net.minecraft.world.level.Level level, Feed f) {
+        return level.getBlockEntity(f.desk) instanceof DeskBlockEntity d && (d.mix > 0 || TBar.blend(d, 0) > 0);
     }
 
     /** An HTTP picture that was drawn a moment ago. */
@@ -681,7 +687,8 @@ public final class Feeds {
             return;
         }
         Feed a = d.pgm >= 0 ? feeds.get(key(f.desk, d.pgm, f.tier)) : null;
-        Feed b = d.pvw >= 0 && d.blend() > 0 ? feeds.get(key(f.desk, d.pvw, f.tier)) : null;
+        float mixed = TBar.blend(d, mc.getFrameTime());
+        Feed b = d.pvw >= 0 && mixed > 0 ? feeds.get(key(f.desk, d.pvw, f.tier)) : null;
         f.rt.bindWrite(true);
         RenderSystem.clearColor(0, 0, 0, 1);
         RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
@@ -704,7 +711,7 @@ public final class Feeds {
             any = true;
         }
         if (b != null && b.valid) {
-            RenderSystem.setShaderColor(1, 1, 1, a != null && a.valid ? d.blend() : d.blend());
+            RenderSystem.setShaderColor(1, 1, 1, mixed);
             g.blit(b.tex, 0, 0, W, H, 0, H, W, -H, W, H);
             RenderSystem.setShaderColor(1, 1, 1, 1);
             any = true;

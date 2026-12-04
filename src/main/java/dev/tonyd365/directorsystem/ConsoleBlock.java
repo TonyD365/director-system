@@ -114,7 +114,7 @@ public class ConsoleBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         Panel.Pt p = cb.panel.local(main, state.getValue(FACING), hit.getLocation());
-        Panel.Control c = cb.panel.at(p.u(), p.v());
+        Panel.Control c = cb.panel.at(p.u(), p.v(), level.getBlockEntity(main) instanceof ConsoleEntity page ? page.panelPage() : 0);
         if (c == null) {
             return InteractionResult.PASS;
         }

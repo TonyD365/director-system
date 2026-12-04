@@ -39,6 +39,15 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     public int mix, mixLen = 20;
     /** T-bar position 0..1 (a manual mix); at 1 the pictures trade places. */
     public float tbar;
+    /** Game time AUTO started: the clients draw the mix from it, between the ticks. */
+    public long mixStart;
+    /** Who is dragging the T-bar now (server): only their positions count until they let go. */
+    private java.util.UUID dragger;
+    private int atEnd;
+    private boolean dragDone;
+    private long dragAt;
+    private int notches;
+    private long notchAt;
     public final boolean[] gfxOn = new boolean[4];
     public final int[] gfxColor = {0, 1, 2, 3};
     public final String[] text = {"Alex Chen", "Reporter, Stage 1", "LIVE", "Tonight on the Minecraft stage", "Welcome to the show  ***  Live from the theatre  ***  Stay tuned"};
@@ -63,6 +72,10 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     public int ctrlSel, speed = 1;
     /** Which page of inputs the desk keys, the control unit's keys and the multiview screens show: 0 = 1-16, 1 = 17-32. */
     public int page, ctrlPage, mvPage;
+    /** Which module shows next to the T-bar: 0 the on-air graphics, 1 the cue list. */
+    public int gfxPage;
+    /** The shape of the desk its blocks are in: 1 the old 7 x 2 desk (0.1.0-beta.1 and beta.2), 2 the 5 x 2 desk. */
+    public int layout = 2;
     public boolean storeArmed;
     private int age;
 
@@ -86,6 +99,16 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     }
 
     @Override
+    public int panelPage() {
+        return gfxPage;
+    }
+
+    public void toggleGfxPage() {
+        gfxPage ^= 1;
+        changed();
+    }
+
+    @Override
     public void press(Panel.Control c, Panel.Pt p) {
         DeskControls.press(this, c, p);
     }
@@ -102,7 +125,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
 
     @Override
     public boolean holdable(Panel.Control c) {
-        return c.id().equals("tbar");
+        return false;   // the T-bar is dragged (see drag), nothing else on the desk is held
     }
 
     @Override
@@ -135,6 +158,72 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
     }
 
     // ---- switcher operations (server side) ----
+
+    /**
+     * A drag of the T-bar: where the dragger's crosshair is now, once a tick while the right button is held. The end (full mix) swaps the
+     * pictures only when it is held there for two ticks or the button is let go there, so a quick sweep cannot flicker; after the swap the
+     * rest of this drag does nothing.
+     */
+    public void drag(java.util.UUID who, float v, boolean held) {
+        long now = level.getGameTime();
+        if (dragger == null || now - dragAt > 20) {
+            dragger = who;
+            dragDone = false;
+            atEnd = 0;
+        } else if (!dragger.equals(who)) {
+            return;
+        }
+        dragAt = now;
+        v = Math.max(0, Math.min(1, v));
+        boolean end = v >= 0.999F;
+        if (!dragDone) {
+            atEnd = end ? atEnd + 1 : 0;
+            if (end && (atEnd >= 2 || !held)) {
+                dragDone = true;
+                swapPictures();
+            } else {
+                moveBar(end ? 1F : v);
+            }
+        }
+        if (!held) {
+            dragger = null;
+        }
+    }
+
+    private void swapPictures() {
+        mix = 0;
+        int p = pgm;
+        pgm = pvw;
+        pvw = p;
+        tbar = 0;
+        changed();
+    }
+
+    /** The bar moved: a small packet, and the whole desk only when a mix starts or ends (the tally lamps change). */
+    private void moveBar(float v) {
+        boolean was = tbar > 0 || mix > 0;
+        mix = 0;
+        tbar = v;
+        if (was != v > 0) {
+            changed();
+        } else {
+            setChanged();
+            DeskNet.sendBar(this);
+        }
+    }
+
+    /** One notch of the mouse wheel on the T-bar: 2 %, more when the notches come fast. */
+    public void notch(int dir) {
+        long now = System.currentTimeMillis();
+        notches = now - notchAt < 150 ? notches + 1 : 0;
+        notchAt = now;
+        float v = tbar + dir * 0.02F * Math.min(5F, 1F + notches * 0.5F);
+        if (v >= 0.999F) {
+            swapPictures();
+        } else {
+            moveBar(Math.max(0, v));
+        }
+    }
 
     public void setTbar(float v) {
         mix = 0;
@@ -205,6 +294,7 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         if (pvw >= 0 && mix == 0) {
             tbar = 0;
             mix = mixLen;
+            mixStart = level.getGameTime();
             changed();
         }
     }
@@ -523,7 +613,47 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         }
     }
 
+    /**
+     * A desk placed as the old 7 x 2 one: the main block stays where it is, the parts within two blocks of it get their place in the
+     * 5 x 2 desk, the two outer columns go (nothing drops, nothing of the desk's state is touched). Waits until all of it is loaded.
+     */
+    private void narrow(BlockState state) {
+        var f = state.getValue(ConsoleBlock.FACING);
+        var right = f.getCounterClockWise();
+        for (int off = -3; off <= 3; off++) {
+            for (int row = 0; row < 2; row++) {
+                if (!level.isLoaded(worldPosition.relative(right, off).relative(f, row))) {
+                    return;
+                }
+            }
+        }
+        ConsolePartBlock.narrowing = true;
+        try {
+            for (int off = -3; off <= 3; off++) {
+                for (int row = 0; row < 2; row++) {
+                    BlockPos p = worldPosition.relative(right, off).relative(f, row);
+                    BlockState s = level.getBlockState(p);
+                    if ((off == 0 && row == 0) || !s.is(DirectorSystem.DESK_PART) || s.getValue(ConsolePartBlock.FACING) != f || s.getValue(ConsolePartBlock.PART) != off + 3 + 7 * row) {
+                        continue;
+                    }
+                    if (Math.abs(off) <= 2) {
+                        level.setBlock(p, s.setValue(ConsolePartBlock.PART, off + 2 + 5 * row), Block.UPDATE_CLIENTS);
+                    } else {
+                        level.removeBlock(p, false);
+                    }
+                }
+            }
+        } finally {
+            ConsolePartBlock.narrowing = false;
+        }
+        layout = 2;
+        changed();
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, DeskBlockEntity be) {
+        if (be.layout < 2) {
+            be.narrow(state);
+        }
         boolean moved = be.moveRigs();
         if (be.mix > 0 && --be.mix == 0) {
             int p = be.pgm;
@@ -584,10 +714,13 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         tag.putInt("mix", mix);
         tag.putInt("mixLen", mixLen);
         tag.putFloat("tbar", tbar);
+        tag.putLong("mixStart", mixStart);
         tag.putInt("ctrlSel", ctrlSel);
         tag.putInt("page", page);
         tag.putInt("ctrlPage", ctrlPage);
         tag.putInt("mvPage", mvPage);
+        tag.putInt("gfxPage", gfxPage);
+        tag.putInt("layout", layout);
         tag.putInt("speed", speed);
         tag.putBoolean("storeArmed", storeArmed);
         tag.putInt("screenSrc", screenSrc);
@@ -646,10 +779,13 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         mix = tag.getInt("mix");
         mixLen = tag.contains("mixLen") ? tag.getInt("mixLen") : 20;
         tbar = tag.getFloat("tbar");
+        mixStart = tag.getLong("mixStart");
         ctrlSel = Math.floorMod(tag.getInt("ctrlSel"), SLOTS);
         page = Math.floorMod(tag.getInt("page"), SLOTS / KEYS);
         ctrlPage = Math.floorMod(tag.getInt("ctrlPage"), SLOTS / KEYS);
         mvPage = Math.floorMod(tag.getInt("mvPage"), SLOTS / KEYS);
+        gfxPage = Math.floorMod(tag.getInt("gfxPage"), 2);
+        layout = tag.contains("layout") ? tag.getInt("layout") : tag.contains("cams") ? 1 : 2;
         speed = Math.max(0, Math.min(2, tag.contains("speed") ? tag.getInt("speed") : 1));
         storeArmed = tag.getBoolean("storeArmed");
         screenSrc = tag.getInt("screenSrc");

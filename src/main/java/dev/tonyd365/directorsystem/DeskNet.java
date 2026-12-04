@@ -18,6 +18,9 @@ public final class DeskNet {
     /** Rig packets sent (for the self-test). */
     public static volatile int rigPackets;
 
+    /** Client to server: the dragged T-bar (desk, position, still held). Server to client: a bar that moved. */
+    public static final ResourceLocation TBAR = DirectorSystem.id("desk_tbar"), BAR = DirectorSystem.id("desk_bar");
+
     private DeskNet() {
     }
 
@@ -43,6 +46,17 @@ public final class DeskNet {
         }
     }
 
+    public static void sendBar(DeskBlockEntity d) {
+        if (d.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
+            for (var p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(sl, d.getBlockPos())) {
+                var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+                buf.writeBlockPos(d.getBlockPos());
+                buf.writeFloat(d.tbar);
+                ServerPlayNetworking.send(p, BAR, buf);
+            }
+        }
+    }
+
     public static void writeScroll(FriendlyByteBuf buf, BlockPos main, Vec3 hit, int dir) {
         buf.writeBlockPos(main);
         buf.writeDouble(hit.x);
@@ -64,13 +78,23 @@ public final class DeskNet {
             return;
         }
         Panel.Pt p = ce.panel().local(pos, state.getValue(ConsoleBlock.FACING), hit);
-        Panel.Control c = ce.panel().at(p.u(), p.v());
+        Panel.Control c = ce.panel().at(p.u(), p.v(), ce.panelPage());
         if (c != null) {
             action.run(ce, c, p, dir);
         }
     }
 
     static void register() {
+        ServerPlayNetworking.registerGlobalReceiver(TBAR, (server, player, handler, buf, sender) -> {
+            BlockPos pos = buf.readBlockPos();
+            float v = buf.readFloat();
+            boolean held = buf.readBoolean();
+            server.execute(() -> {
+                if (player.distanceToSqr(Vec3.atCenterOf(pos)) <= 100 && Float.isFinite(v) && player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof DeskBlockEntity d) {
+                    d.drag(player.getUUID(), v, held);
+                }
+            });
+        });
         ServerPlayNetworking.registerGlobalReceiver(SCROLL, (server, player, handler, buf, sender) -> {
             BlockPos pos = buf.readBlockPos();
             Vec3 hit = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
