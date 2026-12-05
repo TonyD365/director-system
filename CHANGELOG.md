@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Control mode** on the camera control unit: the new **CONTROL** key takes the selected camera. The mouse pans and tilts it (your game's mouse sensitivity and invert-Y, finer when zoomed in), the wheel zooms, W/S move a slider or jib; you stay where you are and your view does not move. Right-click, Esc, sneaking, walking more than 8 blocks away, death, another dimension or leaving ends it, as do the camera, desk or unit going away. One player per camera.
+- The control unit's joystick is smaller, with four arrow keys around it for 1 degree steps (hold to repeat).
+- Other players' camera moves are drawn between the ticks.
 - Fixed: you did not appear in camera pictures on your own game (vanilla only draws your player when the camera is on you). You are now in every camera's picture (full body, name tag, the shoulder camera), as other players see you; spectators stay hidden, and a handheld camera's operator is still left out of their own picture.
 
 ## 0.1.0-beta.3 (2026-12-04)

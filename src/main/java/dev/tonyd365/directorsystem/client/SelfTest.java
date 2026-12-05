@@ -852,6 +852,7 @@ final class SelfTest {
         check("AUTO: the mix drawn on the client moves every frame (" + f.size() + " frames of the mix, " + distinct + " different, longest standstill " + longest + " frames)", f.size() > 30 && longest <= 2 && distinct > 30);
         ticks(60);
         selfTests(mc, server, level, d);
+        controlTests(mc, server, level, d, dp);
         onServer(server, () -> {
             level.removeBlock(dp, false);
             return null;
@@ -953,6 +954,149 @@ final class SelfTest {
             d.toggleHandheld(player, st);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             d.setPgm(0);
+            return null;
+        });
+    }
+
+    // ---- control mode: the mouse steers a camera, the player stays put ----
+
+    private static void onClient(Minecraft mc, Runnable r) throws Exception {
+        var f = new java.util.concurrent.CompletableFuture<Boolean>();
+        mc.execute(() -> {
+            try {
+                r.run();
+                f.complete(true);
+            } catch (Throwable t) {
+                f.completeExceptionally(t);
+            }
+        });
+        f.get(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static void controlTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level, DeskBlockEntity d, BlockPos dp) throws Exception {
+        BlockPos unit = new BlockPos(-36, y, 66);
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        onServer(server, () -> {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, -35.5, y, 69.5, 180F, 40F);
+            place(level, DirectorSystem.CCU, unit, Direction.SOUTH);
+            ((ConsoleBlock) DirectorSystem.CCU).setPlacedBy(level, unit, DirectorSystem.CCU.defaultBlockState().setValue(ConsoleBlock.FACING, Direction.SOUTH), null, ItemStack.EMPTY);
+            ((CcuBlockEntity) level.getBlockEntity(unit)).link(dp);
+            d.ctrlSel = 0;
+            d.rig(0, 0F, 0F, 0F, Float.NaN);
+            click(level, Panel.CCU, unit, "nudge.left", 0.5, 0.5);
+            return null;
+        });
+        float nudged = onServer(server, () -> d.pan[0]);
+        check("control unit: an arrow key moves the camera 1 degree (pan " + nudged + ")", nudged == -1F);
+        ticks(10);
+        java.util.function.BooleanSupplier takes = () -> {
+            try {
+                onServer(server, () -> {
+                    player.teleportTo(level, -35.5, y, 69.5, 180F, 40F);
+                    player.setShiftKeyDown(false);
+                    d.rig(0, 0F, 0F, 0F, Float.NaN);
+                    return null;
+                });
+                ticks(4);
+                onServer(server, () -> {
+                    click(level, Panel.CCU, unit, "control", 0.5, 0.5);
+                    return null;
+                });
+                ticks(8);
+                return CamControl.session(player.getUUID()) != null && CamControlClient.active();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        };
+        check("control mode: the CONTROL key takes the camera", takes.getAsBoolean());
+        float[] view = onServer(server, () -> new float[] {player.getYRot(), player.getXRot()});
+        double[] at = onServer(server, () -> new double[] {player.getX(), player.getY(), player.getZ()});
+        var cview = new float[2];
+        onClient(mc, () -> {
+            cview[0] = mc.player.getYRot();
+            cview[1] = mc.player.getXRot();
+            var mouse = (dev.tonyd365.directorsystem.mixin.MouseHandlerAccessor) mc.mouseHandler;
+            mouse.directorsystem$setDX(200);
+            mouse.directorsystem$turn();
+            CamControlClient.scroll(1);
+            mc.options.keyUp.setDown(true);
+        });
+        ticks(10);
+        onClient(mc, () -> mc.options.keyUp.setDown(false));
+        float pan = onServer(server, () -> d.pan[0]), zoom = onServer(server, () -> d.zoom[0]);
+        check("control mode: moving the mouse pans the camera and the wheel zooms (pan " + pan + ", zoom " + zoom + ")", pan > 3 && zoom > 0.03F);
+        float[] same = onServer(server, () -> new float[] {player.getYRot(), player.getXRot()});
+        double[] still = onServer(server, () -> new double[] {player.getX(), player.getY(), player.getZ()});
+        boolean[] client = new boolean[1];
+        onClient(mc, () -> client[0] = mc.player.getYRot() == cview[0] && mc.player.getXRot() == cview[1]);
+        check("control mode: the player is not turned or moved by the mouse or by W", client[0] && same[0] == view[0] && same[1] == view[1] && Math.hypot(still[0] - at[0], still[2] - at[2]) < 0.01);
+        onClient(mc, () -> {
+            var mouse = (dev.tonyd365.directorsystem.mixin.MouseHandlerAccessor) mc.mouseHandler;
+            mouse.directorsystem$setDX(100000);
+            mouse.directorsystem$turn();
+        });
+        ticks(6);
+        check("control mode: pan stops at its limit (" + d.pan[0] + ")", d.pan[0] == 90F);
+        var fake = net.fabricmc.fabric.api.entity.FakePlayer.get(level);
+        fake.setPos(-35.5, y, 69.0);
+        check("control mode: a second player is refused", !onServer(server, () -> CamControl.toggle(fake, (CcuBlockEntity) level.getBlockEntity(unit))) && CamControl.session(fake.getUUID()) == null);
+        ticks(4);
+        onClient(mc, CamControlClient::click);
+        ticks(6);
+        check("control mode: right-click again lets go", CamControl.session(player.getUUID()) == null && !CamControlClient.active());
+        takes.getAsBoolean();
+        onClient(mc, () -> mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+        ticks(8);
+        boolean[] closed = new boolean[1];
+        onClient(mc, () -> closed[0] = mc.screen == null);
+        check("control mode: Esc lets go (and no menu opens)", CamControl.session(player.getUUID()) == null && !CamControlClient.active() && closed[0]);
+        takes.getAsBoolean();
+        onServer(server, () -> {
+            player.setShiftKeyDown(true);
+            return null;
+        });
+        ticks(6);
+        check("control mode: sneaking lets go", CamControl.session(player.getUUID()) == null && !CamControlClient.active());
+        takes.getAsBoolean();
+        onServer(server, () -> {
+            player.teleportTo(level, -35.5, y, 90.5, 180F, 40F);
+            return null;
+        });
+        ticks(8);
+        check("control mode: walking out of range lets go", CamControl.session(player.getUUID()) == null && !CamControlClient.active());
+        takes.getAsBoolean();
+        var s = CamControl.session(player.getUUID());
+        fake.setPos(-35.5, y, 69.0);
+        fake.setHealth(0F);
+        String died = s == null ? "" : CamControl.endReason(fake, s);
+        var nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        String left = s == null || nether == null ? "" : CamControl.endReason(net.fabricmc.fabric.api.entity.FakePlayer.get(nether), s);
+        check("control mode: dying and changing dimension end it (" + died + ", " + left + ")", "died".equals(died) && "changed dimension".equals(left));
+        onServer(server, () -> {
+            level.removeBlock(d.camPos(0), false);
+            return null;
+        });
+        ticks(8);
+        check("control mode: the camera breaking ends it", CamControl.session(player.getUUID()) == null && !CamControlClient.active());
+        onServer(server, () -> {
+            d.ctrlSel = 1;
+            player.teleportTo(level, -35.5, y, 69.5, 180F, 40F);
+            click(level, Panel.CCU, unit, "control", 0.5, 0.5);
+            return null;
+        });
+        ticks(8);
+        boolean had = CamControl.session(player.getUUID()) != null;
+        onServer(server, () -> {
+            level.removeBlock(dp, false);
+            return null;
+        });
+        ticks(8);
+        float[] end = onServer(server, () -> new float[] {player.getYRot(), player.getXRot()});
+        check("control mode: the desk breaking ends it; the player's view is as it was (" + end[0] + ", " + end[1] + ")", had && CamControl.session(player.getUUID()) == null && !CamControlClient.active() && Math.abs(end[1] - 40F) < 0.1F);
+        onServer(server, () -> {
+            level.removeBlock(unit, false);
             return null;
         });
     }

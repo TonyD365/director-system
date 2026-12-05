@@ -124,7 +124,7 @@ public class ConsoleBlock extends BaseEntityBlock {
             }
         } else if (level.getBlockEntity(main) instanceof ConsoleEntity ce) {
             DirectorSystem.LOGGER.debug("console press {} by {} at {} onGround {}", c.id(), player.getName().getString(), player.position(), player.onGround());
-            ce.press(c, p);
+            ce.press(c, p, player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

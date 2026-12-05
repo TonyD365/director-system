@@ -103,6 +103,7 @@ public final class DeskHud {
     public static void render(GuiGraphics g, float partial) {
         var mc = Minecraft.getInstance();
         viewfinder(g, mc);
+        CamControlClient.hud(g, mc);
         if (hover == null || hoverEntity == null) {
             return;
         }

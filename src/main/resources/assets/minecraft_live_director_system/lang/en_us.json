@@ -44,5 +44,7 @@
   "message.minecraft_live_director_system.crane.let_go": "You let go of the crane; it stays where it is.",
   "message.minecraft_live_director_system.crane.busy": "Someone else is holding the crane.",
   "message.minecraft_live_director_system.multiview.page": "Multiview page: cameras %s to %s",
-  "message.minecraft_live_director_system.remote.sodium": "Cameras beyond your view distance need Sodium to be drawn: their pictures show FAR CAMERAS NEED SODIUM."
+  "message.minecraft_live_director_system.remote.sodium": "Cameras beyond your view distance need Sodium to be drawn: their pictures show FAR CAMERAS NEED SODIUM.",
+  "message.minecraft_live_director_system.control.nocamera": "Camera %s has no signal: nothing to control",
+  "message.minecraft_live_director_system.control.busy": "Camera %s is being controlled by someone else"
 }

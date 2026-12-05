@@ -303,6 +303,7 @@ public final class Feeds {
 
     public static void frame(Minecraft mc) {
         frames++;
+        CamControlClient.frame(mc);
         long ns = System.nanoTime();
         adapt(ns);
         profReport(ns);
@@ -519,7 +520,8 @@ public final class Feeds {
             marker = EntityType.MARKER.create(level);
         }
         double x, y, z;
-        float yaw, pitch, zoom = d.zoom[f.slot];
+        float[] head = CamControlClient.rig(d, f.slot, mc.getFrameTime());   // pan, tilt, zoom, track as drawn now
+        float yaw, pitch, zoom = head[2];
         if (d.men[f.slot] != null) {
             // a handheld camera: the picture comes from the operator's eyes (a little zoomed in, as a camera lens is)
             var man = level.getPlayerByUUID(d.men[f.slot]);
@@ -561,9 +563,9 @@ public final class Feeds {
             if (((CameraBlock) cstate.getBlock()).kind == dev.tonyd365.directorsystem.CameraKind.CRANE && level.getBlockEntity(p) instanceof dev.tonyd365.directorsystem.CameraBlockEntity be) {
                 // the arm as the model draws it now (between the last two states received), so picture and model agree
                 be.ensureArm();
-                rig = CameraRig.crane(p, be.armYaw(mc.getFrameTime()), be.armPitch(mc.getFrameTime()), d.pan[f.slot], d.tilt[f.slot]);
+                rig = CameraRig.crane(p, be.armYaw(mc.getFrameTime()), be.armPitch(mc.getFrameTime()), head[0], head[1]);
             } else {
-                rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), d.pan[f.slot], d.tilt[f.slot], d.track[f.slot]);
+                rig = CameraRig.of(((CameraBlock) cstate.getBlock()).kind, p, cstate.getValue(CameraBlock.FACING), head[0], head[1], head[3]);
             }
             drawingFrom = p;
             x = rig.lens.x;

@@ -91,10 +91,11 @@ final class ConsoleGfx {
                 }
                 case "stick" -> {
                     double cx = c.x() + c.w() / 2, cy = c.y() + c.h() / 2;
-                    g.box(cx - 36, cy - 24, 72, 48, KEY_Y + PLATE_H, 1.0, 0x4A4D58);
-                    g.box(cx - 24, cy - 36, 48, 72, KEY_Y + PLATE_H, 1.0, 0x4A4D58);
-                    g.box(cx - 30, cy - 30, 60, 60, KEY_Y + PLATE_H, 0.7, 0x3A3D47);
-                    g.box(cx - 18, cy - 18, 36, 36, KEY_Y + PLATE_H + 1.0, 0.6, 0x15161A);
+                    double s = size(c);
+                    g.box(cx - 36 * s, cy - 24 * s, 72 * s, 48 * s, KEY_Y + PLATE_H, 1.0, 0x4A4D58);
+                    g.box(cx - 24 * s, cy - 36 * s, 48 * s, 72 * s, KEY_Y + PLATE_H, 1.0, 0x4A4D58);
+                    g.box(cx - 30 * s, cy - 30 * s, 60 * s, 60 * s, KEY_Y + PLATE_H, 0.7, 0x3A3D47);
+                    g.box(cx - 18 * s, cy - 18 * s, 36 * s, 36 * s, KEY_Y + PLATE_H + 1.0, 0.6, 0x15161A);
                 }
                 default -> { }
             }
@@ -112,12 +113,19 @@ final class ConsoleGfx {
         g.box(k.x() - 5, v0 + depth / 2 - 1, k.w() + 10, 2, KEY_Y + PLATE_H + 0.3 + height, 0.1, 0xE8872B);
     }
 
+    /** The joystick drawn to fit its control (full size at 72 panel pixels). */
+    private static double size(Panel.Control k) {
+        return Math.min(1, Math.min(k.w(), k.h()) / 72);
+    }
+
     /** The joystick: a post and a knob leaning towards (dx, dy) panel pixels from the base centre. */
     static void stick(PanelDraw g, Panel.Control k, double dx, double dy) {
-        double cx = k.x() + k.w() / 2, cy = k.y() + k.h() / 2;
-        double base = KEY_Y + PLATE_H + 1.6;
-        g.post(cx, cy, base, 9, cx + dx, cy + dy, base + 5, 9, 0x464952);
-        g.box(cx + dx - 9, cy + dy - 9, 18, 18, base + 5, 3.5, 0x3A3D46);
-        g.box(cx + dx - 4, cy + dy - 4, 8, 8, base + 8.5, 0.25, 0xE8872B);
+        double cx = k.x() + k.w() / 2, cy = k.y() + k.h() / 2, s = size(k);
+        double base = KEY_Y + PLATE_H + 1.6 * s, tall = s * s;   // a small stick is a low one: it must not hide the keys behind it
+        dx *= s;
+        dy *= s;
+        g.post(cx, cy, base, 9 * s, cx + dx, cy + dy, base + 5 * tall, 9 * s, 0x464952);
+        g.box(cx + dx - 9 * s, cy + dy - 9 * s, 18 * s, 18 * s, base + 5 * tall, 3.5 * tall, 0x3A3D46);
+        g.box(cx + dx - 4 * s, cy + dy - 4 * s, 8 * s, 8 * s, base + 8.5 * tall, 0.25, 0xE8872B);
     }
 }
