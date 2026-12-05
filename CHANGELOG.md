@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A held handheld camera is no longer drawn in the hand as well as on the shoulder when seen from outside (other players, third person, camera pictures); your own first-person view is unchanged. A camera that is not paired is carried on the shoulder too, with its lamps dark.
 - **Control mode** on the camera control unit: the new **CONTROL** key takes the selected camera. The mouse pans and tilts it (your game's mouse sensitivity and invert-Y, finer when zoomed in), the wheel zooms, W/S move a slider or jib; you stay where you are and your view does not move. Right-click, Esc, sneaking, walking more than 8 blocks away, death, another dimension or leaving ends it, as do the camera, desk or unit going away. One player per camera.
 - The control unit's joystick is smaller, with four arrow keys around it for 1 degree steps (hold to repeat).
 - Other players' camera moves are drawn between the ticks.

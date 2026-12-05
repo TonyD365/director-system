@@ -7,7 +7,7 @@
     "MouseHandlerMixin",
     "ShaderLightsAccessor",
     "CameraAccessor",
-    "GameRendererMixin","MinecraftAccessor","MinecraftMixin","KeyboardInputMixin","MouseHandlerAccessor","StorageMixin","ClientChunkCacheMixin","LevelRendererAccessor","LevelRendererSelfMixin","EntityRenderDispatcherMixin"
+    "GameRendererMixin","MinecraftAccessor","MinecraftMixin","ItemInHandLayerMixin","KeyboardInputMixin","MouseHandlerAccessor","StorageMixin","ClientChunkCacheMixin","LevelRendererAccessor","LevelRendererSelfMixin","EntityRenderDispatcherMixin"
   ],
   "injectors": {
     "defaultRequire": 1
