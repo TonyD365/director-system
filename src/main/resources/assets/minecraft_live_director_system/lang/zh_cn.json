@@ -44,5 +44,7 @@
   "message.minecraft_live_director_system.crane.let_go": "你松开了摇臂，它停在原处。",
   "message.minecraft_live_director_system.crane.busy": "有人正握着这台摇臂。",
   "message.minecraft_live_director_system.multiview.page": "多画面页：机位 %s 到 %s",
-  "message.minecraft_live_director_system.remote.sodium": "超出视距的摄像机需要 Sodium 才能显示画面：它们的画面会显示 FAR CAMERAS NEED SODIUM。"
+  "message.minecraft_live_director_system.remote.sodium": "超出视距的摄像机需要 Sodium 才能显示画面：它们的画面会显示 FAR CAMERAS NEED SODIUM。",
+  "message.minecraft_live_director_system.control.nocamera": "机位 %s 没有信号，无法控制",
+  "message.minecraft_live_director_system.control.busy": "机位 %s 正在被别人控制"
 }

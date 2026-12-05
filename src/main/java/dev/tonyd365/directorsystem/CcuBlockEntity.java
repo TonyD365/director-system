@@ -44,6 +44,17 @@ public class CcuBlockEntity extends BlockEntity implements ConsoleEntity {
     }
 
     @Override
+    public void press(Panel.Control c, Panel.Pt p, net.minecraft.world.entity.player.Player player) {
+        if (c.id().equals("control")) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                CamControl.toggle(sp, this);
+            }
+        } else {
+            press(c, p);
+        }
+    }
+
+    @Override
     public void hold(Panel.Control c, Panel.Pt p) {
         CcuControls.hold(this, c, p);
     }

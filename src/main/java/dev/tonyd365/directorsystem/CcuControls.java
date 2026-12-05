@@ -17,6 +17,14 @@ public final class CcuControls {
         String[] id = c.id().split("\\.");
         int s = d.ctrlSel;
         switch (id[0]) {
+            case "nudge" -> {
+                switch (id[1]) {
+                    case "left" -> d.rig(s, d.pan[s] - 1, Float.NaN, Float.NaN, Float.NaN);
+                    case "right" -> d.rig(s, d.pan[s] + 1, Float.NaN, Float.NaN, Float.NaN);
+                    case "up" -> d.rig(s, Float.NaN, d.tilt[s] + 1, Float.NaN, Float.NaN);
+                    default -> d.rig(s, Float.NaN, d.tilt[s] - 1, Float.NaN, Float.NaN);
+                }
+            }
             case "sel" -> {
                 if (id[1].equals("shift")) {
                     d.toggleCtrlPage();

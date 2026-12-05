@@ -209,13 +209,73 @@
   {
    "id": "stick",
    "kind": "stick",
-   "x": 24,
-   "y": 172,
-   "w": 118,
-   "h": 74,
+   "x": 60,
+   "y": 182,
+   "w": 50,
+   "h": 50,
    "hint": "Pan / tilt: hold the right button towards a side, scroll to zoom",
    "text": "",
    "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "nudge.up",
+   "kind": "button",
+   "x": 62,
+   "y": 162,
+   "w": 46,
+   "h": 18,
+   "hint": "Tilt up 1 degree (hold to repeat)",
+   "text": "UP",
+   "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "nudge.down",
+   "kind": "button",
+   "x": 62,
+   "y": 234,
+   "w": 46,
+   "h": 16,
+   "hint": "Tilt down 1 degree (hold to repeat)",
+   "text": "DOWN",
+   "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "nudge.left",
+   "kind": "button",
+   "x": 16,
+   "y": 192,
+   "w": 40,
+   "h": 30,
+   "hint": "Pan left 1 degree (hold to repeat)",
+   "text": "<",
+   "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "nudge.right",
+   "kind": "button",
+   "x": 114,
+   "y": 192,
+   "w": 40,
+   "h": 30,
+   "hint": "Pan right 1 degree (hold to repeat)",
+   "text": ">",
+   "style": "trans",
+   "page": -1
+  },
+  {
+   "id": "control",
+   "kind": "button",
+   "x": 10,
+   "y": 228,
+   "w": 50,
+   "h": 22,
+   "hint": "CONTROL: take this camera with the mouse (wheel zoom, W/S track; right-click, Esc or sneak to leave)",
+   "text": "CONTROL",
+   "style": "pvw",
    "page": -1
   },
   {
@@ -457,7 +517,7 @@
    "y": 160,
    "w": 150,
    "h": 92,
-   "title": "PAN / TILT",
+   "title": "",
    "page": -1
   },
   {
@@ -486,6 +546,15 @@
   }
  ],
  "labels": [
+  {
+   "x": 10,
+   "y": 164,
+   "w": 50,
+   "h": 10,
+   "text": "PAN / TILT",
+   "style": "title",
+   "page": -1
+  },
   {
    "x": 170,
    "y": 164,

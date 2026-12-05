@@ -673,6 +673,21 @@ public class DeskBlockEntity extends BlockEntity implements ConsoleEntity {
         }
     }
 
+    /** Control mode: moves a camera's head by these amounts, within its limits, and sends only that rig. */
+    public void steer(int slot, float dp, float dt, float dz, float dtr) {
+        if (slot < 0 || slot >= SLOTS) {
+            return;
+        }
+        pan[slot] = tPan[slot] = Math.max(-90, Math.min(90, pan[slot] + dp));
+        tilt[slot] = tTilt[slot] = Math.max(-45, Math.min(45, tilt[slot] + dt));
+        zoom[slot] = tZoom[slot] = Math.max(0, Math.min(1, zoom[slot] + dz));
+        if (!isCrane(slot)) {
+            track[slot] = tTrack[slot] = Math.max(0, Math.min(1, track[slot] + dtr));
+        }
+        setChanged();
+        DeskNet.sendRigs(this, 1 << slot);
+    }
+
     /** The clients' copy of a moving rig (from the server's delta packet). */
     public void applyRig(int slot, float p, float t, float z, float tr) {
         if (slot >= 0 && slot < SLOTS) {

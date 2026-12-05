@@ -12,6 +12,11 @@ public interface ConsoleEntity {
     /** A right-click on a control (server side). */
     void press(Panel.Control c, Panel.Pt p);
 
+    /** A right-click by this player. */
+    default void press(Panel.Control c, Panel.Pt p, net.minecraft.world.entity.player.Player player) {
+        press(c, p);
+    }
+
     /** The right button is held on a control: called every tick. */
     default void hold(Panel.Control c, Panel.Pt p) {
     }

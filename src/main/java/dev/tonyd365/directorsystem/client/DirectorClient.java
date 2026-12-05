@@ -48,6 +48,12 @@ public class DirectorClient implements ClientModInitializer {
             }
             client.execute(() -> RemoteClient.forget(client, chunks));
         });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.CamControl.STATE, (client, handler, buf, sender) -> {
+            boolean on = buf.readBoolean();
+            var pos = on ? buf.readBlockPos() : net.minecraft.core.BlockPos.ZERO;
+            int slot = on ? buf.readByte() : 0;
+            client.execute(() -> CamControlClient.state(client, on, pos, slot));
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(dev.tonyd365.directorsystem.DeskNet.BAR, (client, handler, buf, sender) -> {
             var pos = buf.readBlockPos();
             float v = buf.readFloat();
@@ -67,7 +73,9 @@ public class DirectorClient implements ClientModInitializer {
             client.execute(() -> {
                 if (client.level != null && client.level.getBlockEntity(pos) instanceof DeskBlockEntity d) {
                     for (float[] r : v) {
-                        d.applyRig((int) r[0], r[1], r[2], r[3], r[4]);
+                        if (!CamControlClient.owns(d, (int) r[0])) {
+                            d.applyRig((int) r[0], r[1], r[2], r[3], r[4]);
+                        }
                     }
                 }
             });
@@ -93,6 +101,7 @@ public class DirectorClient implements ClientModInitializer {
             DeskHud.tick(mc);
             Baked.frame();
             RemoteClient.tick(mc);
+            CamControlClient.tick(mc);
             Feeds.tick(mc);
         });
         HudRenderCallback.EVENT.register(DeskHud::render);

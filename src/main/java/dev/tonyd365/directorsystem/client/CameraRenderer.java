@@ -60,9 +60,10 @@ public class CameraRenderer implements BlockEntityRenderer<CameraBlockEntity> {
         }
         float pan = 0, tilt = 0, track = 0.5F;
         if (be.desk != null && mc.level.getBlockEntity(be.desk) instanceof DeskBlockEntity d) {
-            pan = d.pan[be.slot];
-            tilt = d.tilt[be.slot];
-            track = d.track[be.slot];
+            float[] head = CamControlClient.rig(d, be.slot, partial);
+            pan = head[0];
+            tilt = head[1];
+            track = head[3];
         }
         CameraRig rig = CameraRig.of(cb.kind, be.getBlockPos(), state.getValue(CameraBlock.FACING), pan, tilt, track);
         double ox = be.getBlockPos().getX(), oy = be.getBlockPos().getY(), oz = be.getBlockPos().getZ();
