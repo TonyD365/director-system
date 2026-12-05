@@ -33,23 +33,32 @@ public class ShoulderCameraLayer extends RenderLayer<AbstractClientPlayer, Playe
         return new int[] {stack.getTag().getInt("slot")};
     }
 
+    /** Self-test only: false draws the held item as before, to compare. */
+    public static volatile boolean hideHeld = true;
+
+    /** Whether this stack, held by this entity, is shown on the shoulder (and so not in the hand). */
+    public static boolean onShoulder(net.minecraft.world.entity.LivingEntity entity, ItemStack stack) {
+        return hideHeld && entity instanceof AbstractClientPlayer p && !p.isSpectator() && !p.isInvisible() && stack.getItem() instanceof HandheldCameraItem;
+    }
+
     @Override
     public void render(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limb, float limbAmount, float partial, float age, float headYaw, float headPitch) {
         if (player.isSpectator() || player.isInvisible()) {
             return;
         }
         // which hand holds it decides the shoulder: main hand on the main arm's side, off hand on the other
-        boolean main = slotOf(player.getMainHandItem()) != null;
-        if (!main && slotOf(player.getOffhandItem()) == null) {
+        boolean main = player.getMainHandItem().getItem() instanceof HandheldCameraItem;
+        if (!main && !(player.getOffhandItem().getItem() instanceof HandheldCameraItem)) {
             return;
         }
         ItemStack stack = main ? player.getMainHandItem() : player.getOffhandItem();
         HumanoidArm arm = main ? player.getMainArm() : player.getMainArm().getOpposite();
-        int slot = slotOf(stack)[0];
-        long desk = stack.getTag().getLong("desk");
+        int[] paired = slotOf(stack);   // a camera that is not paired is carried too, with its lamps dark
+        int slot = paired == null ? 0 : paired[0];
+        long desk = paired == null ? 0 : stack.getTag().getLong("desk");
         int tally = 0;
         for (DeskBlockEntity d : Feeds.desks) {
-            if (d.getBlockPos().asLong() == desk && player.getUUID().equals(d.men[slot])) {
+            if (paired != null && d.getBlockPos().asLong() == desk && player.getUUID().equals(d.men[slot])) {
                 tally = d.tallyOf(slot).ordinal();
             }
         }

@@ -923,8 +923,13 @@ final class SelfTest {
         ticks(15);
         int remote = changed(base, program());
         check("another player in front of the camera is in the picture, also under vanilla's rule (" + remote + " changed pixels)", remote > 600);
-        mc.execute(() -> mc.level.removeEntity(-4711, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+        onClient(mc, () -> mc.level.removeEntity(made.getNow(null).getId(), net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));   // it keeps the id it was made with
+        ticks(5);
+        boolean[] alone = new boolean[1];
+        onClient(mc, () -> alone[0] = mc.level.players().size() == 1);
+        check("the stand-in player is gone again", alone[0]);
         Feeds.showSelf = true;
+        heldItemTests(mc, server, level, d, stand, fx, front);
         // a handheld camera: its operator is not in their own picture, but is in the others
         onServer(server, () -> {
             var st = new ItemStack(DirectorSystem.HANDHELD);
@@ -954,6 +959,54 @@ final class SelfTest {
             d.toggleHandheld(player, st);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             d.setPgm(0);
+            return null;
+        });
+    }
+
+    /** Changed pixels in a part of the picture (fractions of its size). */
+    private static int changedIn(java.awt.image.BufferedImage a, java.awt.image.BufferedImage b, double x0, double y0, double x1, double y1) {
+        int n = 0;
+        for (int yy = (int) (a.getHeight() * y0); yy < (int) (a.getHeight() * y1); yy += 3) {
+            for (int xx = (int) (a.getWidth() * x0); xx < (int) (a.getWidth() * x1); xx += 3) {
+                int p = a.getRGB(xx, yy), q = b.getRGB(xx, yy);
+                n += Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60 ? 1 : 0;
+            }
+        }
+        return n;
+    }
+
+    /** A handheld camera held by a player seen from outside: on the shoulder only, in neither hand. The player faces the lens. */
+    private static void heldItemTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level, DeskBlockEntity d, java.util.function.Consumer<double[]> stand, double fx, double front) throws Exception {
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        for (InteractionHand hand : InteractionHand.values()) {
+            onServer(server, () -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                return null;
+            });
+            stand.accept(new double[] {fx, front});
+            ticks(15);
+            var empty = program();
+            onServer(server, () -> {
+                player.setItemInHand(hand, new ItemStack(DirectorSystem.HANDHELD));
+                return null;
+            });
+            ticks(10);
+            ShoulderCameraLayer.hideHeld = false;
+            ticks(5);
+            var before = program();
+            ShoulderCameraLayer.hideHeld = true;
+            ticks(5);
+            var now = program();
+            java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("ds-12-held-" + hand.name().toLowerCase() + ".jpg"), fetchBytes("/program.jpg"));
+            boolean main = hand == InteractionHand.MAIN_HAND;
+            // below the shoulders: where either hand holds the item (the off hand's lies across the body, seen from the front)
+            int atHand = changedIn(before, now, 0.20, 0.45, 0.70, 0.80), shoulder = changedIn(empty, now, 0.25, 0.18, 0.75, 0.40);
+            check("held handheld camera, " + (main ? "main" : "off") + " hand: not drawn at the hand any more (" + atHand + " pixels of it gone), carried on the shoulder (" + shoulder + " pixels)", atHand > 150 && shoulder > 150);
+        }
+        onServer(server, () -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             return null;
         });
     }
