@@ -851,8 +851,108 @@ final class SelfTest {
         long distinct = f.stream().distinct().count();
         check("AUTO: the mix drawn on the client moves every frame (" + f.size() + " frames of the mix, " + distinct + " different, longest standstill " + longest + " frames)", f.size() > 30 && longest <= 2 && distinct > 30);
         ticks(60);
+        selfTests(mc, server, level, d);
         onServer(server, () -> {
             level.removeBlock(dp, false);
+            return null;
+        });
+    }
+
+    // ---- the player of this game in the camera pictures ----
+
+    /** Pixels in the middle of the picture that differ from {@code base}. */
+    private static int changed(java.awt.image.BufferedImage base, java.awt.image.BufferedImage p) {
+        int n = 0;
+        for (int yy = p.getHeight() / 5; yy < p.getHeight() * 9 / 10; yy += 3) {
+            for (int xx = p.getWidth() * 3 / 10; xx < p.getWidth() * 7 / 10; xx += 3) {
+                int a = base.getRGB(xx, yy), b = p.getRGB(xx, yy);
+                n += Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 60 ? 1 : 0;
+            }
+        }
+        return n;
+    }
+
+    private static java.awt.image.BufferedImage program() throws Exception {
+        fetchBytes("/program.jpg");
+        ticks(20);
+        return javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fetchBytes("/program.jpg")));
+    }
+
+    private static void selfTests(Minecraft mc, net.minecraft.server.MinecraftServer server, ServerLevel level, DeskBlockEntity d) throws Exception {
+        var player = level.getServer().getPlayerList().getPlayers().get(0);
+        double fx = -45.5, behind = 56.5, front = 63.5;   // camera 1 stands at (-46, y, 60) and looks south
+        java.util.function.Consumer<double[]> stand = at -> server.execute(() -> {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, at[0], y, at[1], 180F, 0F);
+        });
+        server.execute(() -> {
+            d.setTbar(0);
+            d.setPgm(0);
+        });
+        stand.accept(new double[] {fx, behind});
+        ticks(30);
+        var base = program();
+        stand.accept(new double[] {fx, front});
+        Feeds.showSelf = false;
+        ticks(10);
+        int without = changed(base, program());
+        Feeds.showSelf = true;
+        ticks(10);
+        var shown = program();
+        java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("ds-11-self-picture.jpg"), fetchBytes("/program.jpg"));
+        int with = changed(base, shown);
+        check("the player of this game stands in front of a camera and is in its picture (changed pixels: " + without + " with vanilla's rule, " + with + " now)", without < 150 && with > 600);
+        onServer(server, () -> player.setGameMode(GameType.SPECTATOR));
+        ticks(15);
+        int spectator = changed(base, program());
+        check("a spectator stays out of the pictures (" + spectator + " changed pixels)", spectator < 150);
+        onServer(server, () -> player.setGameMode(GameType.CREATIVE));
+        // another player (what a second client sees of you): a remote player entity at the same spot; vanilla draws it already
+        stand.accept(new double[] {fx, behind});
+        Feeds.showSelf = false;
+        var made = new java.util.concurrent.CompletableFuture<net.minecraft.client.player.RemotePlayer>();
+        mc.execute(() -> {
+            var other = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Actor"));
+            other.setPos(fx, y, front);
+            mc.level.addPlayer(-4711, other);
+            made.complete(other);
+        });
+        made.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        ticks(15);
+        int remote = changed(base, program());
+        check("another player in front of the camera is in the picture, also under vanilla's rule (" + remote + " changed pixels)", remote > 600);
+        mc.execute(() -> mc.level.removeEntity(-4711, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED));
+        Feeds.showSelf = true;
+        // a handheld camera: its operator is not in their own picture, but is in the others
+        onServer(server, () -> {
+            var st = new ItemStack(DirectorSystem.HANDHELD);
+            player.setItemInHand(InteractionHand.MAIN_HAND, st);
+            d.toggleHandheld(player, st);
+            return null;
+        });
+        stand.accept(new double[] {fx, front});
+        ticks(30);
+        long hid = Feeds.operatorHidden;
+        int other = changed(base, program());
+        check("the holder of a handheld camera is in another camera's picture (" + other + " changed pixels)", other > 600);
+        int slot = onServer(server, () -> {
+            for (int i = 0; i < DeskBlockEntity.SLOTS; i++) {
+                if (player.getUUID().equals(d.men[i])) {
+                    d.setPgm(i);
+                    return i;
+                }
+            }
+            return -1;
+        });
+        ticks(20);
+        program();
+        check("and is left out of their own handheld picture (input " + (slot + 1) + ", left out " + (Feeds.operatorHidden - hid) + " times)", slot >= 0 && Feeds.operatorHidden > hid);
+        onServer(server, () -> {
+            var st = player.getMainHandItem();
+            d.toggleHandheld(player, st);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            d.setPgm(0);
             return null;
         });
     }
@@ -892,6 +992,7 @@ final class SelfTest {
         }
         var cfg = DirectorConfig.get();
         BlockPos dp = new BlockPos(-44, y, 62), far = new BlockPos(396, y, 66);
+        ticks(80);   // an HTTP request of an earlier check still wants the program for 3 seconds
         // an area made by the checks before this one has to be gone first
         for (int i = 0; i < 60 && farChunks(mc, far.getX() >> 4, far.getZ() >> 4, cfg.remoteRadius) > 0; i++) {
             ticks(10);

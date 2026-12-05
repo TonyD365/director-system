@@ -141,6 +141,28 @@ public final class Feeds {
     public static volatile float aspect;
     /** The camera block whose lens the picture being drawn comes from (it does not draw itself into its own picture), and where the last lens was (self-test). */
     public static BlockPos drawingFrom;
+    /** While a handheld camera's picture is drawn: its operator, who is not in it (it is their view). */
+    private static java.util.UUID operator;
+    /** The player of this game appears in camera pictures (off only in the self-test, to show what vanilla does). */
+    public static volatile boolean showSelf = true;
+
+    /** The player of this game, when the picture being drawn should show them (not a spectator, as vanilla hides spectators), else null. */
+    public static Entity selfInPicture() {
+        var mc = Minecraft.getInstance();
+        return drawing && showSelf && mc.player != null && !mc.player.isSpectator() ? mc.player : null;
+    }
+
+    /** Whether this entity is left out of the picture being drawn: the operator of the handheld camera it is drawn for. */
+    public static boolean hiddenInPicture(Entity e) {
+        if (drawing && operator != null && operator.equals(e.getUUID())) {
+            operatorHidden++;
+            return true;
+        }
+        return false;
+    }
+
+    /** How often an operator was left out of their own picture (for the self-test). */
+    public static volatile long operatorHidden;
     public static volatile Vec3 lastLens;
     /** True while a picture is drawn: screens seen inside a picture ask for nothing. */
     public static boolean drawing;
@@ -583,6 +605,7 @@ public final class Feeds {
         RenderTarget draw = small ? target(tw, th) : saved;
         long t0 = System.nanoTime();
         drawing = true;
+        operator = d.men[f.slot];
         try {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             if (small) {
@@ -630,6 +653,7 @@ public final class Feeds {
             worldNanos += System.nanoTime() - t0;
         } finally {
             drawing = false;
+            operator = null;
             drawingFrom = null;
             aspect = 0;
             fovOverride = 0;
